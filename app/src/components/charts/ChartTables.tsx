@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import clsx from "clsx";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -6,6 +7,7 @@ import {
   type BacktestWindow,
   type IncomeBandKey,
   type IncomeBreakdownPoint,
+  type InheritableBucket,
   type InheritablePensionPoint,
   type MonteCarloFanPoint,
   type NetIncomeYear,
@@ -13,6 +15,7 @@ import {
   type TaxYear,
 } from "../../domain";
 import { formatNumber } from "../../i18n/formatters";
+import { useInheritableItemLabel } from "./useChartTexts";
 
 interface DataTableProps {
   caption: string;
@@ -159,40 +162,185 @@ export function TaxByYearTable({ years, caption }: { years: TaxYear[]; caption: 
   );
 }
 
-/** Estimated inheritable pension savings at each age, with columns for the active components. */
+/** Estimated inheritable pension savings at each age, with expandable account-type & owner breakdown. */
 export function InheritablePensionTable({
   points,
   caption,
+  isCouple = false,
 }: {
   points: InheritablePensionPoint[];
   caption: string;
+  isCouple?: boolean;
 }) {
   const { t } = useTranslation();
   const money = useMoney();
+  const itemLabel = useInheritableItemLabel(isCouple);
+  const tableId = useId();
+  const [expandedAges, setExpandedAges] = useState<Set<number>>(() => new Set());
+
   const hasLiquid = points.some((point) => point.liquidCapital > 0);
   const hasLocked = points.some((point) => point.lockedCapital > 0);
   const hasGuaranteed = points.some((point) => point.guaranteedAnnuity > 0);
+  const hasBreakdown = points.some((point) => (point.breakdown?.length ?? 0) > 0);
+
+  const bucketLabels: Record<InheritableBucket, string> = {
+    liquidCapital: t("charts.table.inheritableLiquid"),
+    lockedCapital: t("charts.table.inheritableLocked"),
+    guaranteedAnnuity: t("charts.table.inheritableGuaranteed"),
+  };
 
   const headers = [
     t("charts.table.age"),
-    ...(hasLiquid ? [t("charts.table.inheritableLiquid")] : []),
-    ...(hasLocked ? [t("charts.table.inheritableLocked")] : []),
-    ...(hasGuaranteed ? [t("charts.table.inheritableGuaranteed")] : []),
+    ...(hasLiquid ? [bucketLabels.liquidCapital] : []),
+    ...(hasLocked ? [bucketLabels.lockedCapital] : []),
+    ...(hasGuaranteed ? [bucketLabels.guaranteedAnnuity] : []),
     t("charts.table.inheritableTotal"),
   ];
 
+  const toggleAge = (age: number) => {
+    setExpandedAges((current) => {
+      const next = new Set(current);
+      if (next.has(age)) next.delete(age);
+      else next.add(age);
+      return next;
+    });
+  };
+
+  const activeBuckets: InheritableBucket[] = ["liquidCapital", "lockedCapital", "guaranteedAnnuity"];
+
   return (
-    <DataTable
-      caption={caption}
-      headers={headers}
-      rows={points.map((point) => [
-        point.age,
-        ...(hasLiquid ? [money(point.liquidCapital)] : []),
-        ...(hasLocked ? [money(point.lockedCapital)] : []),
-        ...(hasGuaranteed ? [money(point.guaranteedAnnuity)] : []),
-        money(point.total),
-      ])}
-    />
+    <div>
+      {hasBreakdown && (
+        <p className="mb-2 text-xs text-slate-500">
+          {t(
+            isCouple
+              ? "whatIf.inheritable.tableExpandHintCouple"
+              : "whatIf.inheritable.tableExpandHint",
+          )}
+        </p>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-max text-sm">
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr>
+              {headers.map((header, index) => (
+                <th key={index} scope="col" className="py-1 pe-3 text-start font-medium text-slate-500">
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((point) => {
+              const items = point.breakdown ?? [];
+              const expandable = items.length > 0;
+              const isExpanded = expandable && expandedAges.has(point.age);
+              const detailId = `${tableId}-age-${point.age}`;
+              const bucketGroups = isExpanded
+                ? activeBuckets
+                    .map((bucket) => ({
+                      bucket,
+                      label: bucketLabels[bucket],
+                      subtotal: point[bucket],
+                      items: items.filter((item) => item.bucket === bucket),
+                    }))
+                    .filter((group) => group.items.length > 0)
+                : [];
+
+              return (
+                <Fragment key={point.age}>
+                  <tr
+                    className={clsx(
+                      "border-t border-slate-100",
+                      expandable && "cursor-pointer hover:bg-slate-50",
+                      isExpanded && "bg-slate-50/70",
+                    )}
+                    onClick={
+                      expandable
+                        ? () => {
+                            if (window.getSelection()?.toString()) return;
+                            toggleAge(point.age);
+                          }
+                        : undefined
+                    }
+                  >
+                    <th scope="row" className="py-1 pe-3 text-start font-normal">
+                      {expandable ? (
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          aria-controls={detailId}
+                          aria-label={t(
+                            isExpanded
+                              ? "whatIf.inheritable.hideBreakdown"
+                              : "whatIf.inheritable.showBreakdown",
+                            { age: point.age },
+                          )}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            toggleAge(point.age);
+                          }}
+                          className="inline-flex items-center gap-1.5 font-normal text-slate-900 hover:text-brand-700"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={clsx(
+                              "inline-block text-xs text-slate-400 transition-transform",
+                              isExpanded && "rotate-90 rtl:-rotate-90",
+                            )}
+                          >
+                            <span className="inline-block rtl:rotate-180">{"\u25b8"}</span>
+                          </span>
+                          <span className="tabular-nums">{point.age}</span>
+                        </button>
+                      ) : (
+                        <span className={clsx("tabular-nums", hasBreakdown && "ps-4")}>
+                          {point.age}
+                        </span>
+                      )}
+                    </th>
+                    {hasLiquid && <td className="py-1 pe-3 tabular-nums">{money(point.liquidCapital)}</td>}
+                    {hasLocked && <td className="py-1 pe-3 tabular-nums">{money(point.lockedCapital)}</td>}
+                    {hasGuaranteed && (
+                      <td className="py-1 pe-3 tabular-nums">{money(point.guaranteedAnnuity)}</td>
+                    )}
+                    <td className="py-1 pe-3 tabular-nums">{money(point.total)}</td>
+                  </tr>
+                  {isExpanded && bucketGroups.length > 0 && (
+                    <tr id={detailId} className="border-t border-slate-100 bg-slate-50/80">
+                      <td colSpan={headers.length} className="px-3 py-2.5">
+                        <div className="flex flex-col gap-2.5 text-xs">
+                          {bucketGroups.map((group) => (
+                            <div key={group.bucket}>
+                              <div className="flex items-baseline justify-between gap-4 font-medium text-slate-700">
+                                <span>{group.label}</span>
+                                <span className="tabular-nums">{money(group.subtotal)}</span>
+                              </div>
+                              <ul className="mt-1 flex flex-col gap-0.5 ps-3 text-slate-600">
+                                {group.items.map((item) => (
+                                  <li
+                                    key={`${item.owner}:${item.productCategory ?? "other"}`}
+                                    className="flex items-baseline justify-between gap-4"
+                                  >
+                                    <span>{itemLabel(item)}</span>
+                                    <span className="tabular-nums">{money(item.amount)}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 

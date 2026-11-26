@@ -1,10 +1,24 @@
-import type { ProfileData } from "../types";
-import { simulateHouseholdDrawdown, type DrawdownYear } from "./drawdown";
+import type { ProductCategory, ProfileData } from "../types";
+import {
+  simulateHouseholdDrawdown,
+  type DrawdownInheritableItem,
+  type DrawdownYear,
+  type InheritableBucket,
+} from "./drawdown";
 import { desiredRetirementMonthly } from "./expenses";
 import { buildHousehold, resolveRetirementTiming, type Household } from "./household";
 import { estimateHouseholdRetirementIncome } from "./retirementIncome";
 import { roundToSum } from "./rounding";
 import type { RetirementScenario } from "./types";
+
+/** One rounded component of an age's inheritable pension total, grouped by bucket, owner, and account type. */
+export interface InheritableBreakdownItem {
+  bucket: InheritableBucket;
+  owner: "self" | "spouse";
+  productCategory: ProductCategory | null;
+  /** Whole shekels, rounded so all items in a bucket sum exactly to that bucket's value. */
+  amount: number;
+}
 
 /** Estimated inheritable pension savings at one primary-user age, in today's money (whole shekels). */
 export interface InheritablePensionPoint {
@@ -18,6 +32,8 @@ export interface InheritablePensionPoint {
   lockedCapital: number;
   /** Estimated remaining guaranteed annuity payments to heirs after annuity start. */
   guaranteedAnnuity: number;
+  /** Breakdown by bucket, owner, and account type (each bucket's items sum to the bucket value). */
+  breakdown?: InheritableBreakdownItem[];
 }
 
 export type InheritableMilestoneKind = "retirement" | "pensionStart" | "midRetirement" | "horizon";
@@ -33,6 +49,8 @@ export interface InheritablePensionProjection {
   points: InheritablePensionPoint[];
   /** True when the household has at least one active pension account in the plan. */
   hasAccounts: boolean;
+  /** True when the household includes a spouse, so breakdown rows distinguish ownership. */
+  isCouple: boolean;
   /** Primary user's age when the household starts drawing on savings. */
   drawdownStartAge: number;
   /**
@@ -64,12 +82,53 @@ export function inheritableAtAge(
   return points.find((point) => point.age === age)?.total ?? null;
 }
 
+const BUCKET_ORDER: readonly InheritableBucket[] = [
+  "liquidCapital",
+  "lockedCapital",
+  "guaranteedAnnuity",
+];
+
+function compareBreakdownItems(a: DrawdownInheritableItem, b: DrawdownInheritableItem): number {
+  if (b.amount !== a.amount) return b.amount - a.amount;
+  if (a.owner !== b.owner) return a.owner === "self" ? -1 : 1;
+  return (a.productCategory ?? "").localeCompare(b.productCategory ?? "");
+}
+
+function roundedBreakdown(
+  items: readonly DrawdownInheritableItem[],
+  bucketTotals: Record<InheritableBucket, number>,
+): InheritableBreakdownItem[] {
+  const result: InheritableBreakdownItem[] = [];
+  for (const bucket of BUCKET_ORDER) {
+    const target = bucketTotals[bucket];
+    if (target <= 0) continue;
+    const bucketItems = items.filter((item) => item.bucket === bucket).sort(compareBreakdownItems);
+    if (bucketItems.length === 0) continue;
+    const rounded = roundToSum(
+      bucketItems.map((item) => item.amount),
+      target,
+    );
+    for (let i = 0; i < bucketItems.length; i++) {
+      const amount = rounded[i];
+      if (amount <= 0) continue;
+      result.push({
+        bucket,
+        owner: bucketItems[i].owner,
+        productCategory: bucketItems[i].productCategory,
+        amount,
+      });
+    }
+  }
+  return result;
+}
+
 function roundedPoint(row: DrawdownYear): InheritablePensionPoint {
   const raw = row.inheritable ?? {
     liquidCapital: 0,
     lockedCapital: 0,
     guaranteedAnnuity: 0,
     total: 0,
+    items: [],
   };
   const total = Math.round(raw.total);
   const [liquidCapital, lockedCapital, guaranteedAnnuity] = roundToSum(
@@ -82,6 +141,7 @@ function roundedPoint(row: DrawdownYear): InheritablePensionPoint {
     liquidCapital,
     lockedCapital,
     guaranteedAnnuity,
+    breakdown: roundedBreakdown(raw.items, { liquidCapital, lockedCapital, guaranteedAnnuity }),
   };
 }
 
@@ -178,6 +238,7 @@ export function inheritableFromDrawdown(
   return {
     points,
     hasAccounts,
+    isCouple: household.members.length > 1,
     drawdownStartAge,
     pensionStartAge,
     annuityDropAge,

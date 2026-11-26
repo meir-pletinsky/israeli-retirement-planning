@@ -391,6 +391,85 @@ describe("chart captions and tooltips", () => {
     expect(screen.queryByText("Locked / pre-annuity balance")).not.toBeInTheDocument();
   });
 
+  it("shows grouped account-type and owner lines in the inheritable tooltip and expandable table rows", async () => {
+    const richPoints: InheritablePensionPoint[] = [
+      {
+        age: 56,
+        liquidCapital: 1_000_000,
+        lockedCapital: 3_500_000,
+        guaranteedAnnuity: 0,
+        total: 4_500_000,
+        breakdown: [
+          { bucket: "liquidCapital", owner: "self", productCategory: "studyFund", amount: 650_000 },
+          { bucket: "liquidCapital", owner: "spouse", productCategory: "studyFund", amount: 350_000 },
+          {
+            bucket: "lockedCapital",
+            owner: "self",
+            productCategory: "comprehensivePension",
+            amount: 2_000_000,
+          },
+          {
+            bucket: "lockedCapital",
+            owner: "spouse",
+            productCategory: "managersInsurance",
+            amount: 1_500_000,
+          },
+        ],
+      },
+      {
+        age: 57,
+        liquidCapital: 0,
+        lockedCapital: 0,
+        guaranteedAnnuity: 0,
+        total: 0,
+        breakdown: [],
+      },
+    ];
+
+    const tooltipView = renderWithProviders(
+      <InheritablePensionTooltip
+        active
+        label={56}
+        payload={[{ payload: richPoints[0] }]}
+        currencySymbol="₪"
+        isCouple
+        labels={{
+          total: "Estimated inheritable total",
+          liquidCapital: "Accessible capital",
+          lockedCapital: "Locked / pre-annuity balance",
+          guaranteedAnnuity: "Guaranteed annuity payments",
+        }}
+      />,
+    );
+    expect(await screen.findByText("Study fund (Keren Hishtalmut) · You")).toBeInTheDocument();
+    expect(screen.getByText("Study fund (Keren Hishtalmut) · Your spouse")).toBeInTheDocument();
+    expect(screen.getByText("Comprehensive pension fund · You")).toBeInTheDocument();
+    expect(screen.getByText("Managers insurance · Your spouse")).toBeInTheDocument();
+    tooltipView.unmount();
+
+    renderWithProviders(<InheritablePensionTable points={richPoints} caption="Inheritable" isCouple />);
+    const table = await screen.findByRole("table", { name: "Inheritable" });
+    expect(
+      screen.getByText("Select an age to see the breakdown by account type and owner."),
+    ).toBeInTheDocument();
+    // Collapsed by default: one row per point, and zero-balance row has no toggle button.
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(screen.queryByText("Comprehensive pension fund · You")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Age 57/ })).not.toBeInTheDocument();
+
+    // Clicking a value cell expands the age-56 breakdown sub-row.
+    fireEvent.click(screen.getByText("₪3,500,000"));
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(screen.getByText("Study fund (Keren Hishtalmut) · You")).toBeInTheDocument();
+    expect(screen.getByText("Comprehensive pension fund · You")).toBeInTheDocument();
+    expect(screen.getByText("Managers insurance · Your spouse")).toBeInTheDocument();
+
+    // Clicking the age button collapses it again.
+    fireEvent.click(screen.getByRole("button", { name: "Age 56 — hide breakdown" }));
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(screen.queryByText("Comprehensive pension fund · You")).not.toBeInTheDocument();
+  });
+
   it("heads the comparison tooltip with the retirement age", () => {
     const { result } = renderHook(() => useChartTexts());
     expect(result.current.retireAtHeading(65)).toBe("Retiring at 65");

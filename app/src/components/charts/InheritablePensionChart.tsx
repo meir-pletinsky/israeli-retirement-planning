@@ -11,12 +11,12 @@ import {
   YAxis,
 } from "recharts";
 
-import type { InheritablePensionPoint } from "../../domain";
+import type { InheritableBucket, InheritablePensionPoint } from "../../domain";
 import { formatNumber } from "../../i18n/formatters";
 import { chartA11y } from "./chartA11y";
 import { ageAxis, moneyAxis } from "./chartAxes";
 import { CHART_COLORS } from "./chartPalette";
-import { useChartTexts } from "./useChartTexts";
+import { useChartTexts, useInheritableItemLabel } from "./useChartTexts";
 
 export interface InheritablePensionChartLabels {
   total: string;
@@ -45,6 +45,8 @@ interface InheritablePensionChartProps {
   pensionStartLabel?: string;
   /** Dashed comparison line for the saved plan when a What-If draft differs. */
   baseline?: { data: InheritablePensionPoint[]; label: string };
+  /** True for couples so tooltip breakdown rows distinguish You vs Your spouse. */
+  isCouple?: boolean;
 }
 
 /** Lightweight area/line chart of estimated inheritable pension balance by age. */
@@ -59,6 +61,7 @@ export function InheritablePensionChart({
   pensionStartAge,
   pensionStartLabel,
   baseline,
+  isCouple = false,
 }: InheritablePensionChartProps) {
   const texts = useChartTexts();
   const baselineByAge = baseline
@@ -108,6 +111,7 @@ export function InheritablePensionChart({
                 currencySymbol={currencySymbol}
                 labels={labels}
                 baselineLabel={baseline?.label}
+                isCouple={isCouple}
               />
             )}
           />
@@ -205,9 +209,10 @@ interface InheritablePensionTooltipProps {
   currencySymbol: string;
   labels: InheritablePensionChartLabels;
   baselineLabel?: string;
+  isCouple?: boolean;
 }
 
-/** Age, component breakdown (only non-zero parts), total, and saved-plan comparison when active. */
+/** Age, bucket + account-type breakdown (only non-zero parts), total, and saved-plan comparison. */
 export function InheritablePensionTooltip({
   active,
   payload,
@@ -215,28 +220,51 @@ export function InheritablePensionTooltip({
   currencySymbol,
   labels,
   baselineLabel,
+  isCouple = false,
 }: InheritablePensionTooltipProps) {
   const texts = useChartTexts();
+  const itemLabel = useInheritableItemLabel(isCouple);
   const point = payload?.[0]?.payload as InheritableChartRow | undefined;
   if (!active || !point) return null;
   const money = (value: number) => `${currencySymbol}${formatNumber(Math.round(value))}`;
-  const parts: Array<{ key: string; label: string; value: number }> = [
-    { key: "liquid", label: labels.liquidCapital, value: point.liquidCapital },
-    { key: "locked", label: labels.lockedCapital, value: point.lockedCapital },
-    { key: "guaranteed", label: labels.guaranteedAnnuity, value: point.guaranteedAnnuity },
-  ].filter((part) => part.value > 0);
+  const breakdown = point.breakdown ?? [];
+  const parts: Array<{ key: InheritableBucket; label: string; value: number }> = (
+    [
+      { key: "liquidCapital", label: labels.liquidCapital, value: point.liquidCapital },
+      { key: "lockedCapital", label: labels.lockedCapital, value: point.lockedCapital },
+      { key: "guaranteedAnnuity", label: labels.guaranteedAnnuity, value: point.guaranteedAnnuity },
+    ] as const
+  ).filter((part) => part.value > 0);
 
   return (
     <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm">
       <p className="mb-1 font-medium text-slate-800">{texts.ageHeading(label)}</p>
       {parts.length > 0 && (
-        <ul className="mb-1 flex flex-col gap-0.5 border-b border-slate-100 pb-1 text-slate-600">
-          {parts.map((part) => (
-            <li key={part.key} className="flex">
-              <span>{part.label}</span>
-              <span className="ms-auto ps-3 tabular-nums">{money(part.value)}</span>
-            </li>
-          ))}
+        <ul className="mb-1 flex flex-col gap-1 border-b border-slate-100 pb-1.5 text-slate-600">
+          {parts.map((part) => {
+            const items = breakdown.filter((item) => item.bucket === part.key);
+            return (
+              <li key={part.key}>
+                <div className="flex text-slate-700">
+                  <span>{part.label}</span>
+                  <span className="ms-auto ps-3 tabular-nums">{money(part.value)}</span>
+                </div>
+                {items.length > 0 && (
+                  <ul className="mt-0.5 flex flex-col gap-0.5 ps-2.5 text-[11px] text-slate-500">
+                    {items.map((item) => (
+                      <li
+                        key={`${item.owner}:${item.productCategory ?? "other"}`}
+                        className="flex"
+                      >
+                        <span>{itemLabel(item)}</span>
+                        <span className="ms-auto ps-3 tabular-nums">{money(item.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       <p className="flex font-medium text-slate-900">

@@ -431,12 +431,18 @@ describe("WhatIfPanel", () => {
   });
 
   it("uses the plain 'How this estimate works' label when no annuity conversion drops the chart", async () => {
+    const user = userEvent.setup();
     await saveProfileToDb(
       buildTestProfile({
         age: 50,
         retirementAge: 60,
-        pensionBalances: [300_000],
-        pensionAccountOverrides: [{ productCategory: "studyFund", joinDate: "2015-01-01" }],
+        maritalStatus: "married",
+        spouse: { age: 48, retirementAge: 60, gender: "female" },
+        pensionBalances: [300_000, 200_000],
+        pensionAccountOverrides: [
+          { owner: "self", productCategory: "studyFund", joinDate: "2015-01-01" },
+          { owner: "spouse", productCategory: "providentFund" },
+        ],
         retirementMonthlyExpenses: 5_000,
         investmentReturnPct: 4,
         inflationPct: 2,
@@ -444,10 +450,17 @@ describe("WhatIfPanel", () => {
     );
     await saveOnboardedToDb(true);
     renderWithProviders(<WhatIfPanel bandLabels={bandLabels} />);
-    await screen.findByRole("heading", { name: "Estimated inheritable pension savings" });
+    const heading = await screen.findByRole("heading", { name: "Estimated inheritable pension savings" });
 
     expect(screen.getByText("How this estimate works")).toBeInTheDocument();
     expect(screen.queryByText(/Why does this drop/)).not.toBeInTheDocument();
+
+    // Switching to table view lets the user expand an age row to inspect account types and ownership.
+    const inheritableSection = heading.closest("section")!;
+    await user.click(within(inheritableSection).getByRole("button", { name: "Show as table" }));
+    await user.click(within(inheritableSection).getByRole("button", { name: "Age 50 — show breakdown" }));
+    expect(within(inheritableSection).getByText("Study fund (Keren Hishtalmut) · You")).toBeInTheDocument();
+    expect(within(inheritableSection).getByText("Provident fund · Your spouse")).toBeInTheDocument();
   });
 
   it("hides the inheritable pension section when the plan holds no pension accounts", async () => {

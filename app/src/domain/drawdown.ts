@@ -34,6 +34,7 @@ import {
 import {
   WITHDRAWAL_MIX_KEYS,
   type BridgeMode,
+  type ProductCategory,
   type ProfileData,
   type WithdrawalMix,
   type WithdrawalMixKey,
@@ -133,6 +134,17 @@ export interface DrawdownBridgeYear {
   sales: BridgeSale[];
 }
 
+/** Which inheritable pension bucket a balance or guaranteed stream sits in at a given age. */
+export type InheritableBucket = "liquidCapital" | "lockedCapital" | "guaranteedAnnuity";
+
+/** One aggregated component of a year's inheritable pension estimate, grouped by bucket, owner, and product category. */
+export interface DrawdownInheritableItem {
+  bucket: InheritableBucket;
+  owner: "self" | "spouse";
+  productCategory: ProductCategory | null;
+  amount: number;
+}
+
 /** Estimated inheritable pension savings at the end of a simulated year, in today's money. */
 export interface DrawdownInheritable {
   /** Unlocked/liquid inheritable pension capital remaining after this year's draw. */
@@ -143,6 +155,8 @@ export interface DrawdownInheritable {
   guaranteedAnnuity: number;
   /** Sum of all three inheritable pension components (non-pension investments excluded). */
   total: number;
+  /** Breakdown of the three buckets grouped by owner and account product category. */
+  items: DrawdownInheritableItem[];
 }
 
 export interface DrawdownYear {
@@ -226,6 +240,24 @@ function inheritableAtEndOfYear(state: readonly SourceState[], years: number): D
   let liquidCapital = 0;
   let lockedCapital = 0;
   let guaranteedAnnuity = 0;
+  const grouped = new Map<string, DrawdownInheritableItem>();
+  const addItem = (
+    bucket: InheritableBucket,
+    memberIndex: number,
+    productCategory: ProductCategory | null,
+    amount: number,
+  ) => {
+    if (amount <= 0) return;
+    const owner: "self" | "spouse" = memberIndex === 0 ? "self" : "spouse";
+    const key = `${bucket}|${owner}|${productCategory ?? ""}`;
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.amount += amount;
+    } else {
+      grouped.set(key, { bucket, owner, productCategory, amount });
+    }
+  };
+
   for (const entry of state) {
     const inh = entry.source.inheritable;
     if (!inh || inh.share <= 0) continue;
@@ -237,7 +269,9 @@ function inheritableAtEndOfYear(state: readonly SourceState[], years: number): D
       if (inh.guaranteedPaymentMonths > 0) {
         const elapsedMonths = Math.max(0, (memberAge - annuity.startAge) * 12);
         const remainingMonths = Math.max(0, inh.guaranteedPaymentMonths - elapsedMonths);
-        guaranteedAnnuity += remainingMonths * annuity.monthly * inh.share;
+        const guaranteed = remainingMonths * annuity.monthly * inh.share;
+        guaranteedAnnuity += guaranteed;
+        addItem("guaranteedAnnuity", entry.memberIndex, inh.productCategory, guaranteed);
       }
       continue;
     }
@@ -245,8 +279,10 @@ function inheritableAtEndOfYear(state: readonly SourceState[], years: number): D
     const inheritableBalance = entry.balance * inh.share;
     if (annuity === null && memberAge >= entry.source.unlockAge) {
       liquidCapital += inheritableBalance;
+      addItem("liquidCapital", entry.memberIndex, inh.productCategory, inheritableBalance);
     } else {
       lockedCapital += inheritableBalance;
+      addItem("lockedCapital", entry.memberIndex, inh.productCategory, inheritableBalance);
     }
   }
   return {
@@ -254,6 +290,7 @@ function inheritableAtEndOfYear(state: readonly SourceState[], years: number): D
     lockedCapital,
     guaranteedAnnuity,
     total: liquidCapital + lockedCapital + guaranteedAnnuity,
+    items: [...grouped.values()],
   };
 }
 

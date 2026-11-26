@@ -144,13 +144,20 @@ export function WhatIfInheritable({
 
       <ChartFrame
         takeaway={takeaway}
-        table={<InheritablePensionTable points={draft.points} caption={title} />}
+        table={
+          <InheritablePensionTable
+            points={draft.points}
+            caption={title}
+            isCouple={draft.isCouple}
+          />
+        }
       >
         <InheritablePensionChart
           name={title}
           description={takeaway ?? title}
           data={draft.points}
           currencySymbol={currencySymbol}
+          isCouple={draft.isCouple}
           drawdownStartAge={draft.drawdownStartAge}
           drawdownLabel={t("whatIf.inheritable.marker.retirement")}
           pensionStartAge={draft.pensionStartAge}

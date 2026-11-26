@@ -1,6 +1,17 @@
 import { useTranslation } from "react-i18next";
 
-import type { SourceKind } from "../../domain";
+import type { InheritableBreakdownItem, SourceKind } from "../../domain";
+
+/** Formats one inheritable breakdown item by product category, adding ownership for couples. */
+export function useInheritableItemLabel(isCouple: boolean) {
+  const { t } = useTranslation();
+  return (item: Pick<InheritableBreakdownItem, "owner" | "productCategory">) => {
+    const category = item.productCategory
+      ? t(`myData.steps.pensionSavings.options.productCategory.${item.productCategory}`)
+      : t("whatIf.inheritable.uncategorizedAccount");
+    return isCouple ? `${category} · ${t(`whatIf.sources.owner.${item.owner}`)}` : category;
+  };
+}
 
 /** The words every chart shares: axis captions, the tooltip heading for an age, and the names of the kinds of savings. */
 export function useChartTexts() {

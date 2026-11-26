@@ -320,6 +320,88 @@ describe("projectInheritablePension", () => {
       inheritableAtAge(planned.points, 65)!,
     );
   });
+
+  it("groups each bucket's breakdown by account type and owner with exact bucket totals", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1));
+
+    const profile = buildTestProfile({
+      age: 56,
+      retirementAge: 67,
+      maritalStatus: "married",
+      spouse: { age: 54, retirementAge: 65, gender: "female" },
+      pensionBalances: [400_000, 250_000, 350_000, 2_000_000, 1_500_000],
+      pensionAccountOverrides: [
+        { owner: "self", productCategory: "studyFund", joinDate: "2015-01-01" },
+        { owner: "self", productCategory: "studyFund", joinDate: "2016-01-01" },
+        { owner: "spouse", productCategory: "studyFund", joinDate: "2015-01-01" },
+        {
+          owner: "self",
+          productCategory: "comprehensivePension",
+          annuityParameters: {
+            hasGuaranteedFactor: false,
+            conversionFactor: 200,
+            estimatedMonthlyAnnuity: null,
+            annuityTaxType: null,
+            guaranteedPaymentMonths: 120,
+          },
+        },
+        { owner: "spouse", productCategory: "managersInsurance" },
+      ],
+      retirementMonthlyExpenses: 0,
+      investmentReturnPct: 2,
+      inflationPct: 2,
+    });
+
+    const result = projectInheritablePension(profile);
+    expect(result.isCouple).toBe(true);
+
+    // At age 56 (before retirement): own two study funds are aggregated into one item.
+    const at56 = pointAt(result.points, 56)!;
+    const liquid56 = at56.breakdown!.filter((item) => item.bucket === "liquidCapital");
+    const locked56 = at56.breakdown!.filter((item) => item.bucket === "lockedCapital");
+    expect(liquid56).toEqual([
+      { bucket: "liquidCapital", owner: "self", productCategory: "studyFund", amount: 650_000 },
+      { bucket: "liquidCapital", owner: "spouse", productCategory: "studyFund", amount: 350_000 },
+    ]);
+    expect(locked56).toEqual([
+      {
+        bucket: "lockedCapital",
+        owner: "self",
+        productCategory: "comprehensivePension",
+        amount: 2_000_000,
+      },
+      {
+        bucket: "lockedCapital",
+        owner: "spouse",
+        productCategory: "managersInsurance",
+        amount: 1_500_000,
+      },
+    ]);
+
+    // At age 67, primary's comprehensive pension converts with 120 guaranteed months.
+    const at67 = pointAt(result.points, 67)!;
+    const guaranteed67 = at67.breakdown!.filter((item) => item.bucket === "guaranteedAnnuity");
+    expect(guaranteed67).toEqual([
+      {
+        bucket: "guaranteedAnnuity",
+        owner: "self",
+        productCategory: "comprehensivePension",
+        amount: at67.guaranteedAnnuity,
+      },
+    ]);
+
+    // Rounding invariant: every year's breakdown sums exactly to each bucket and the total.
+    for (const point of result.points) {
+      const items = point.breakdown ?? [];
+      const sumBucket = (bucket: "liquidCapital" | "lockedCapital" | "guaranteedAnnuity") =>
+        items.filter((item) => item.bucket === bucket).reduce((sum, item) => sum + item.amount, 0);
+      expect(sumBucket("liquidCapital")).toBe(point.liquidCapital);
+      expect(sumBucket("lockedCapital")).toBe(point.lockedCapital);
+      expect(sumBucket("guaranteedAnnuity")).toBe(point.guaranteedAnnuity);
+      expect(items.reduce((sum, item) => sum + item.amount, 0)).toBe(point.total);
+    }
+  });
 });
 
 describe("normalizeProfile — inheritable backwards compatibility", () => {

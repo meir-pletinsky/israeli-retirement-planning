@@ -1678,7 +1678,12 @@
       "howItWorksDrop": "Why does this drop at age {{age}}? How this estimate works",
       "howItWorksAnnuity": "Why balances can drop at pension start: before monthly pension payments begin, a pension account is still an accumulated pot. Once converted into a lifelong annuity, that pot turns into monthly income and is no longer an inheritable capital balance unless a guaranteed period is set. (In real pension funds, a surviving spouse or minor children typically receive a survivors' pension rather than a lump sum.)",
       "howItWorksBuckets": "Accessible vs. locked / pre-annuity balances: accessible capital (such as a mature Study Fund or unlocked Provident Fund) can be spent or passed to heirs, so using it for a bridge lowers what remains. Locked / pre-annuity balances cannot be spent yet — they either unlock later as capital or convert into an annuity.",
-      "howItWorksGuaranteed": "Guaranteed annuity payments: if you choose a guaranteed period (60–240 months) on an annuity, remaining guaranteed payments continue to heirs and taper to zero over that period. You can adjust Guaranteed payment period or each account's inheritable setting under My Data → Pension & Savings."
+      "howItWorksGuaranteed": "Guaranteed annuity payments: if you choose a guaranteed period (60–240 months) on an annuity, remaining guaranteed payments continue to heirs and taper to zero over that period. You can adjust Guaranteed payment period or each account's inheritable setting under My Data → Pension & Savings.",
+      "uncategorizedAccount": "Uncategorized pension account",
+      "tableExpandHint": "Select an age to see the breakdown by account type.",
+      "tableExpandHintCouple": "Select an age to see the breakdown by account type and owner.",
+      "showBreakdown": "Age {{age}} — show breakdown",
+      "hideBreakdown": "Age {{age}} — hide breakdown"
     },
     "surplus": {
       "single": "At age {{age}} your income is more than {{cap}} above your spending, by {{excess}} a month.",

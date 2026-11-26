@@ -96,6 +96,8 @@ export interface SourceInheritable {
   share: number;
   /** Guaranteed annuity payment months paid to heirs after the annuity starts (`0` when none). */
   guaranteedPaymentMonths: number;
+  /** Account product category (null when uncategorized) for grouping in breakdown views. */
+  productCategory: ProductCategory | null;
 }
 
 export interface RetirementSource {
@@ -917,19 +919,20 @@ function unlockAgeStep(
  * - `partial`: today's entered inheritable amount as a share of today's balance, capped at 100%.
  */
 export function resolveAccountInheritable(account: PensionAccount): SourceInheritable {
+  const productCategory = account.productCategory;
   const mode = account.inheritable?.mode ?? "auto";
-  if (mode === "none") return { share: 0, guaranteedPaymentMonths: 0 };
+  if (mode === "none") return { share: 0, guaranteedPaymentMonths: 0, productCategory };
   if (mode === "auto" && account.legacyPolicyModel === "budgetary") {
-    return { share: 0, guaranteedPaymentMonths: 0 };
+    return { share: 0, guaranteedPaymentMonths: 0, productCategory };
   }
   const guaranteedPaymentMonths = Math.max(account.annuityParameters.guaranteedPaymentMonths ?? 0, 0);
   if (mode === "partial") {
     const balance = Math.max(account.totalAccumulatedBalance ?? 0, 0);
     const amount = Math.max(account.inheritable?.amount ?? 0, 0);
     const share = balance > 0 ? Math.min(amount / balance, 1) : 0;
-    return { share, guaranteedPaymentMonths };
+    return { share, guaranteedPaymentMonths, productCategory };
   }
-  return { share: 1, guaranteedPaymentMonths };
+  return { share: 1, guaranteedPaymentMonths, productCategory };
 }
 
 export function buildSources(profile: ProfileData, retirementAge: number): RetirementSource[] {
