@@ -27,6 +27,7 @@ import {
   evaluateWhatIf,
   hasDollarHoldings,
   incomeSurplus,
+  inheritableByBasis,
   pensionStartOf,
   sameWhatIfValue,
   successPercent,
@@ -44,6 +45,7 @@ import { useChartTakeaways } from "../charts/chartTakeaways";
 import { IncomeBreakdownChart } from "../charts/IncomeBreakdownChart";
 import { TaxByYearChart } from "../charts/TaxByYearChart";
 import { WhatIfAgeGrid } from "./WhatIfAgeGrid";
+import { WhatIfInheritable } from "./WhatIfInheritable";
 import { WhatIfSensitivity } from "./WhatIfSensitivity";
 import { WhatIfSlider } from "./WhatIfSlider";
 import { WhatIfSummary } from "./WhatIfSummary";
@@ -148,6 +150,10 @@ export function WhatIfPanel({ bandLabels }: WhatIfPanelProps) {
   const taxYears = useMemo(() => taxByYear(draftOutcome, basis), [draftOutcome, basis]);
   const taxTakeaway = takeaways.tax(taxYears);
   const taxChartName = t("whatIf.taxChart.title");
+  const draftInheritable = useMemo(() => inheritableByBasis(draftOutcome, basis), [draftOutcome, basis]);
+  const planInheritable =
+    basis === "planned" ? planOutcome.inheritablePlanned : planOutcome.inheritableSustainable;
+  const showInheritable = draftInheritable.hasAccounts;
 
   const hasOverrides = Object.keys(overrides).length > 0;
   const planChanged = PLAN_KEYS.some((key) => !sameWhatIfValue(key, values, baseline));
@@ -497,6 +503,16 @@ export function WhatIfPanel({ bandLabels }: WhatIfPanelProps) {
               />
             </ChartFrame>
           </section>
+        )}
+
+        {showInheritable && (
+          <WhatIfInheritable
+            draft={draftInheritable}
+            plan={planInheritable}
+            changed={changed}
+            basis={basis}
+            currencySymbol={currencySymbol}
+          />
         )}
 
         <WhatIfSensitivity rows={sensitivity} hasSpending={shown.monthlySpending > 0} />

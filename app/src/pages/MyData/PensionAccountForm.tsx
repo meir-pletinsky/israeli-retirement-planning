@@ -6,16 +6,18 @@ import { DateField } from "../../components/fields/DateField";
 import { NumberField } from "../../components/fields/NumberField";
 import { SelectField } from "../../components/fields/SelectField";
 import { TextField } from "../../components/fields/TextField";
-import { CONVERSION_FACTOR_MAX, CONVERSION_FACTOR_MIN } from "../../types";
+import { CONVERSION_FACTOR_MAX, CONVERSION_FACTOR_MIN, INHERITABLE_MODES } from "../../types";
 import type {
   AccountOwner,
   AccountStatus,
   AnnuityTaxType,
   GuaranteedPaymentMonths,
+  InheritableMode,
   LegacyPolicyModel,
   PensionAccount,
   ProductCategory,
 } from "../../types";
+import { formatNumber } from "../../i18n/formatters";
 
 const ACCOUNT_OWNERS: AccountOwner[] = ["self", "spouse"];
 
@@ -66,6 +68,7 @@ export function PensionAccountForm({
 
   const { balanceBreakdown, annuityParameters, insuranceCoverages, investmentAndFees, contributions } =
     account;
+  const inheritable = account.inheritable ?? { mode: "auto" as InheritableMode, amount: null };
   const providerSuggestions = t("myData.steps.pensionSavings.providerSuggestions", {
     returnObjects: true,
   }) as string[];
@@ -73,6 +76,43 @@ export function PensionAccountForm({
   const datesImportance = account.productCategory === "studyFund" ? "recommended" : "reference";
   const hasAnnuityInput =
     (annuityParameters.estimatedMonthlyAnnuity ?? 0) > 0 || (annuityParameters.conversionFactor ?? 0) > 0;
+  const annuitizes =
+    hasAnnuityInput &&
+    (account.productCategory === "comprehensivePension" ||
+      account.productCategory === "generalPension" ||
+      account.productCategory === "managersInsurance" ||
+      (account.productCategory === "investmentProvidentFund" && account.lifeAnnuityFrom60));
+  const hasGuaranteedMonths = (annuityParameters.guaranteedPaymentMonths ?? 0) > 0;
+  const balance = account.totalAccumulatedBalance ?? 0;
+
+  const inheritableHelper = (() => {
+    switch (inheritable.mode) {
+      case "auto":
+        if (account.legacyPolicyModel === "budgetary") return f("inheritableAutoBudgetary");
+        if (annuitizes) {
+          return f(hasGuaranteedMonths ? "inheritableAutoAnnuityGuaranteed" : "inheritableAutoAnnuity");
+        }
+        return f("inheritableAutoCapital");
+      case "full":
+        return f("inheritableHelperFull");
+      case "none":
+        return f("inheritableHelperNone");
+      case "partial":
+        return null;
+    }
+  })();
+
+  const partialHelper = (() => {
+    const amount = inheritable.amount;
+    if (amount !== null && amount > 0 && balance > 0) {
+      if (amount > balance) return f("inheritablePartialCapped");
+      const pct = formatNumber((amount / balance) * 100, { maximumFractionDigits: 1 });
+      return t("myData.steps.pensionSavings.fields.inheritablePartialShare", {
+        share: `\u2066${pct}%\u2069`,
+      });
+    }
+    return f("inheritablePartialHelper");
+  })();
 
   return (
     <div className="flex flex-col gap-4">
@@ -182,6 +222,41 @@ export function PensionAccountForm({
         }
         suffix={currency}
       />
+
+      <div className="flex flex-col gap-2">
+        <SelectField
+          label={f("inheritableMode")}
+          value={inheritable.mode}
+          onChange={(v) => {
+            const mode = v as InheritableMode;
+            onChange({
+              inheritable: {
+                mode,
+                amount: mode === "partial" ? inheritable.amount : null,
+              },
+            });
+          }}
+          options={INHERITABLE_MODES.map((v) => ({
+            value: v,
+            label: opt("inheritableMode", v),
+          }))}
+        />
+        {inheritableHelper && <p className="text-xs text-slate-500">{inheritableHelper}</p>}
+        {inheritable.mode === "partial" && (
+          <NumberField
+            label={f("inheritableAmount")}
+            helperText={partialHelper}
+            value={inheritable.amount}
+            min={0}
+            onChange={(amount) =>
+              onChange({
+                inheritable: { mode: "partial", amount: amount !== null && amount >= 0 ? amount : null },
+              })
+            }
+            suffix={currency}
+          />
+        )}
+      </div>
 
       <CollapsibleSection title={f("sectionBalanceBreakdown")} importance="reference">
         <NumberField

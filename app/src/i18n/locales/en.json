@@ -42,7 +42,11 @@
       "cashFlowShortfall": "Your planned {{planned}} a month is fully covered up to age {{coveredTo}}. After that it is not, and {{unfunded}} a month is unfunded at age {{lastAge}}.",
       "cashFlowFromStart": "Your planned {{planned}} a month is not fully covered from the first year of retirement, age {{age}}: {{unfunded}} a month is unfunded at age {{lastAge}}.",
       "tax": "Tax peaks at {{peak}} a month at age {{age}}. Over retirement it adds up to about {{total}}, in today's money.",
-      "taxNone": "No tax is expected on this income."
+      "taxNone": "No tax is expected on this income.",
+      "inheritable": "Estimated inheritable pension savings are {{start}} at age {{startAge}} and {{end}} at age {{endAge}}, in today's money.",
+      "inheritableReachesZero": "Estimated inheritable pension savings are {{start}} at age {{startAge}}, reaching zero by age {{zeroAge}}, in today's money.",
+      "inheritableSingle": "Estimated inheritable pension savings are {{amount}} at age {{age}}, in today's money.",
+      "inheritableNone": "No estimated inheritable pension balance under the current account settings."
     },
     "axis": {
       "age": "Age",
@@ -65,7 +69,11 @@
       "finalNetWorth": "Net worth at the end",
       "shortAt": "Ran short at age {{age}}",
       "gross": "Income before tax",
-      "tax": "Estimated tax"
+      "tax": "Estimated tax",
+      "inheritableTotal": "Estimated inheritable total",
+      "inheritableLiquid": "Accessible capital",
+      "inheritableLocked": "Locked / pre-annuity balance",
+      "inheritableGuaranteed": "Guaranteed annuity payments"
     }
   },
   "nav": {
@@ -653,6 +661,17 @@
           "joinDate": "Join date",
           "liquidityDate": "Liquidity date",
           "totalAccumulatedBalance": "Total accumulated balance",
+          "inheritableMode": "Inheritable by heirs (What-If estimate)",
+          "inheritableAmount": "Inheritable amount today",
+          "inheritableAutoCapital": "Automatic: counts the full remaining balance as an estimate in What-If.",
+          "inheritableAutoAnnuity": "Automatic: counts the balance before annuity payments start, then drops to zero because no guaranteed period is set.",
+          "inheritableAutoAnnuityGuaranteed": "Automatic: counts the balance before annuity payments start, then the remaining guaranteed payments.",
+          "inheritableAutoBudgetary": "Automatic: excluded because a budgetary pension has no inheritable capital balance.",
+          "inheritableHelperFull": "Counts the full remaining balance (and any remaining guaranteed annuity payments) in What-If.",
+          "inheritableHelperNone": "Excluded from the estimated inheritable pension balance in What-If.",
+          "inheritablePartialHelper": "Enter today's estimated inheritable amount in this account. It scales proportionally as the account grows or is drawn down in What-If.",
+          "inheritablePartialShare": "About {{share}} of today's balance; scales proportionally with growth and withdrawals in What-If.",
+          "inheritablePartialCapped": "Above the total balance; capped at 100% of this account in What-If.",
           "sectionContributions": "Ongoing contributions",
           "contributionsHelper": "Percent of your monthly gross salary deposited each month. Only counted while the account status is \"Active \u2014 contributing\". Typical pension: 6% employee, 6.5% employer, 6% severance.",
           "contributionsHelperOwner": "Percent of the account owner's monthly gross salary deposited each month. Only counted while the account status is \"Active \u2014 contributing\". Typical pension: 6% employee, 6.5% employer, 6% severance.",
@@ -713,6 +732,12 @@
             "meitav": "Meitav",
             "profitSharing1992": "Profit sharing (1992)",
             "budgetary": "Budgetary"
+          },
+          "inheritableMode": {
+            "auto": "Automatic (by product type)",
+            "full": "Full balance",
+            "partial": "Partial amount",
+            "none": "Not inheritable"
           },
           "annuityTaxType": {
             "recognizedAnnuity": "Recognized annuity",
@@ -1634,6 +1659,26 @@
     "taxChart": {
       "title": "Estimated tax by year",
       "note": "A rough estimate of the tax on the income above, year by year: income tax, health tax, capital gains tax and surtax for the household. A monthly average for each year, in today's money."
+    },
+    "inheritable": {
+      "title": "Estimated inheritable pension savings",
+      "notePlanned": "Rough indication of pension savings that could pass to heirs at each age under your planned spending, in today's money. Excludes bank deposits and stocks. Reflects bridge withdrawals, age-based liquidity, annuity conversion and any guaranteed payment periods.",
+      "noteSustainable": "Rough indication of pension savings that could pass to heirs at each age on the sustainable income path, in today's money. Excludes bank deposits and stocks. Reflects bridge withdrawals, age-based liquidity, annuity conversion and any guaranteed payment periods.",
+      "milestone": {
+        "retirement": "At retirement (age {{age}})",
+        "pensionStart": "At pension start (age {{age}})",
+        "midRetirement": "At age {{age}}",
+        "horizon": "At age {{age}}"
+      },
+      "marker": {
+        "retirement": "Retirement",
+        "pensionStart": "Pension"
+      },
+      "howItWorksTitle": "How this estimate works",
+      "howItWorksDrop": "Why does this drop at age {{age}}? How this estimate works",
+      "howItWorksAnnuity": "Why balances can drop at pension start: before monthly pension payments begin, a pension account is still an accumulated pot. Once converted into a lifelong annuity, that pot turns into monthly income and is no longer an inheritable capital balance unless a guaranteed period is set. (In real pension funds, a surviving spouse or minor children typically receive a survivors' pension rather than a lump sum.)",
+      "howItWorksBuckets": "Accessible vs. locked / pre-annuity balances: accessible capital (such as a mature Study Fund or unlocked Provident Fund) can be spent or passed to heirs, so using it for a bridge lowers what remains. Locked / pre-annuity balances cannot be spent yet — they either unlock later as capital or convert into an annuity.",
+      "howItWorksGuaranteed": "Guaranteed annuity payments: if you choose a guaranteed period (60–240 months) on an annuity, remaining guaranteed payments continue to heirs and taper to zero over that period. You can adjust Guaranteed payment period or each account's inheritable setting under My Data → Pension & Savings."
     },
     "surplus": {
       "single": "At age {{age}} your income is more than {{cap}} above your spending, by {{excess}} a month.",

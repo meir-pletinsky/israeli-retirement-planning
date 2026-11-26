@@ -5,6 +5,7 @@ import {
   type CashFlowPlan,
   type HistoricalBacktestResult,
   type IncomeBreakdownPoint,
+  type InheritablePensionProjection,
   type MonteCarloFanPoint,
   type NetIncomeYear,
   type NetWorthPoint,
@@ -125,6 +126,41 @@ export function useChartTakeaways() {
       if (peak.taxMonthly < 0.5) return t("charts.takeaway.taxNone");
       const total = years.reduce((sum, year) => sum + year.taxMonthly * 12, 0);
       return t("charts.takeaway.tax", { peak: money(peak.taxMonthly), age: age(peak.age), total: money(total) });
+    },
+
+    inheritable(projection: InheritablePensionProjection): string | null {
+      const { points, milestones } = projection;
+      if (points.length === 0) return null;
+      if (points.every((point) => point.total <= 0)) {
+        return t("charts.takeaway.inheritableNone");
+      }
+      const { atRetirement, atHorizon } = milestones;
+      if (atRetirement.age === atHorizon.age) {
+        return t("charts.takeaway.inheritableSingle", {
+          amount: money(atHorizon.total),
+          age: age(atHorizon.age),
+        });
+      }
+      if (atHorizon.total <= 0) {
+        const anchor =
+          atRetirement.total > 0
+            ? atRetirement
+            : points.reduce((best, point) => (point.total > best.total ? point : best));
+        const firstZeroAfterAnchor = points.find(
+          (point) => point.age > anchor.age && point.total <= 0,
+        );
+        return t("charts.takeaway.inheritableReachesZero", {
+          start: money(anchor.total),
+          startAge: age(anchor.age),
+          zeroAge: age(firstZeroAfterAnchor?.age ?? atHorizon.age),
+        });
+      }
+      return t("charts.takeaway.inheritable", {
+        start: money(atRetirement.total),
+        startAge: age(atRetirement.age),
+        end: money(atHorizon.total),
+        endAge: age(atHorizon.age),
+      });
     },
 
     compare(points: ComparisonChartPoint[]): string | null {

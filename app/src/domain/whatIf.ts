@@ -14,7 +14,8 @@ import { projectCashFlow, type CashFlowPlan } from "./cashFlow";
 import { COMPARISON_MAX_AGE, COMPARISON_MIN_AGE } from "./scenarioComparison";
 import { desiredRetirementMonthly, expenseTotals } from "./expenses";
 import { estimateIncomeBreakdown, type IncomeBreakdownPoint } from "./incomeBreakdown";
-import { mixKeyOfSource } from "./drawdown";
+import { mixKeyOfSource, simulateHouseholdDrawdown } from "./drawdown";
+import { inheritableFromDrawdown, type InheritablePensionProjection } from "./inheritablePension";
 import { buildHousehold, resolveRetirementTiming } from "./household";
 import { estimateNetIncome, type NetIncomeYear } from "./netIncome";
 import { projectSpendingFunding } from "./netWorth";
@@ -439,6 +440,10 @@ export interface WhatIfOutcome {
   netWorthAtRetirement: number;
   /** Income tax and other deductions over every retirement year, today's money. */
   totalTax: number;
+  /** Estimated inheritable pension projection under the planned spending; null when no spending is planned. */
+  inheritablePlanned: InheritablePensionProjection | null;
+  /** Estimated inheritable pension projection under the sustainable income path. */
+  inheritableSustainable: InheritablePensionProjection;
 }
 
 export function evaluateWhatIf(profile: ProfileData): WhatIfOutcome {
@@ -446,6 +451,15 @@ export function evaluateWhatIf(profile: ProfileData): WhatIfOutcome {
   const funding = projectSpendingFunding(profile, "standard");
   const net = estimateNetIncome(profile, "standard");
   const monthlySpending = funding.monthlySpending;
+  const sustainable = estimateHouseholdRetirementIncome(household);
+  const inheritableSustainable = inheritableFromDrawdown(
+    household,
+    simulateHouseholdDrawdown(household, sustainable.monthlyIncomeTodayMoney),
+  );
+  const inheritablePlanned =
+    monthlySpending > 0
+      ? inheritableFromDrawdown(household, simulateHouseholdDrawdown(household, monthlySpending))
+      : null;
   return {
     income: estimateIncomeBreakdown(profile, "standard"),
     cashFlow: projectCashFlow(profile, "standard"),
@@ -455,9 +469,25 @@ export function evaluateWhatIf(profile: ProfileData): WhatIfOutcome {
     monthlyGap: monthlySpending > 0 ? Math.round(net.netMonthlyIncome - monthlySpending) : null,
     runsOutAge: funding.shortfallAge,
     horizonAge: funding.horizonAge,
-    netWorthAtRetirement: Math.round(estimateHouseholdRetirementIncome(household).netWorthAtRetirement),
+    netWorthAtRetirement: Math.round(sustainable.netWorthAtRetirement),
     totalTax: net.years.reduce((sum, year) => sum + year.taxMonthly * 12, 0),
+    inheritablePlanned,
+    inheritableSustainable,
   };
+}
+
+/**
+ * The estimated inheritable pension projection on the same income basis the income chart shows:
+ * planned spending or sustainable income (falling back to sustainable when no spending is planned).
+ */
+export function inheritableByBasis(
+  outcome: WhatIfOutcome,
+  basis: "planned" | "sustainable",
+): InheritablePensionProjection {
+  if (basis === "planned" && outcome.inheritablePlanned) {
+    return outcome.inheritablePlanned;
+  }
+  return outcome.inheritableSustainable;
 }
 
 /** One retirement year's estimated tax, per month in today's money (the yearly average). */

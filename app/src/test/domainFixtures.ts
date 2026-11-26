@@ -20,6 +20,7 @@ import type {
 } from "../types";
 import {
   EMPTY_ACCOUNT_CONTRIBUTIONS,
+  EMPTY_INHERITABLE,
   EMPTY_PROFILE,
   EMPTY_SPOUSE,
   createEmptyExpenseItem,
@@ -178,6 +179,7 @@ export function buildTestProfile(overrides: {
         joinDate: null,
         liquidityDate: null,
         totalAccumulatedBalance: balance,
+        inheritable: { ...EMPTY_INHERITABLE },
         contributions: { ...EMPTY_ACCOUNT_CONTRIBUTIONS },
         balanceBreakdown: {
           pre2008CapitalBalance: null,

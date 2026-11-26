@@ -87,6 +87,17 @@ export interface SourceAnnuity {
  */
 export type TaxTreatment = "pension" | "capitalGains" | "ordinaryIncome" | "exempt";
 
+/**
+ * How a pension account contributes to the estimated inheritable pension balance.
+ * Non-pension investments omit this field and are excluded from the estimate.
+ */
+export interface SourceInheritable {
+  /** Fraction (`0`..`1`) of this account treated as inheritable. */
+  share: number;
+  /** Guaranteed annuity payment months paid to heirs after the annuity starts (`0` when none). */
+  guaranteedPaymentMonths: number;
+}
+
 export interface RetirementSource {
   id: string;
   kind: SourceKind;
@@ -123,6 +134,8 @@ export interface RetirementSource {
    * `balance` and their ordinary layers to `ordinaryLayer`.
    */
   lots?: SourceLot[];
+  /** Present on pension accounts only; omitted for non-pension investments. */
+  inheritable?: SourceInheritable;
 }
 
 /** One batch of employer shares inside a source: what it holds today and the part of that taxed as ordinary income. */
@@ -897,6 +910,28 @@ function unlockAgeStep(
  * describes the primary user only; `household.ts` builds one set of sources
  * per spouse.
  */
+/**
+ * Resolves how much of a pension account counts toward the estimated inheritable pension balance:
+ * - `none` (or `auto` on an unfunded budgetary pension): excluded (`share = 0`).
+ * - `auto` / `full`: 100% of remaining balance (and guaranteed annuity months once annuitised).
+ * - `partial`: today's entered inheritable amount as a share of today's balance, capped at 100%.
+ */
+export function resolveAccountInheritable(account: PensionAccount): SourceInheritable {
+  const mode = account.inheritable?.mode ?? "auto";
+  if (mode === "none") return { share: 0, guaranteedPaymentMonths: 0 };
+  if (mode === "auto" && account.legacyPolicyModel === "budgetary") {
+    return { share: 0, guaranteedPaymentMonths: 0 };
+  }
+  const guaranteedPaymentMonths = Math.max(account.annuityParameters.guaranteedPaymentMonths ?? 0, 0);
+  if (mode === "partial") {
+    const balance = Math.max(account.totalAccumulatedBalance ?? 0, 0);
+    const amount = Math.max(account.inheritable?.amount ?? 0, 0);
+    const share = balance > 0 ? Math.min(amount / balance, 1) : 0;
+    return { share, guaranteedPaymentMonths };
+  }
+  return { share: 1, guaranteedPaymentMonths };
+}
+
 export function buildSources(profile: ProfileData, retirementAge: number): RetirementSource[] {
   const currentAge = resolveCurrentAge(profile);
   const rate = realAnnualReturnRate(profile.assumptions);
@@ -1023,6 +1058,7 @@ export function buildSources(profile: ProfileData, retirementAge: number): Retir
         ordinaryLayer: 0,
         capitalGainsTaxRate: TAX_RATES.capitalGainsRate,
         realReturn: rate,
+        inheritable: resolveAccountInheritable(account),
       };
     }),
   );

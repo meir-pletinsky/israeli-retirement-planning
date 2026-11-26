@@ -232,6 +232,54 @@ describe("PensionSavingsStep — accounts repeater", () => {
     });
   });
 
+  describe("inheritable by heirs (What-If estimate)", () => {
+    it("defaults to automatic and persists partial and none overrides", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<PensionSavingsStep />, { route: "/my-data/pension-savings" });
+
+      await user.click(await screen.findByRole("button", { name: "Add account" }));
+      await user.type(screen.getByLabelText(/^Provider name/), "Altshuler");
+      await user.selectOptions(screen.getByLabelText(/^Product category/), "studyFund");
+      await user.type(screen.getByLabelText(/Total accumulated balance/), "200000");
+
+      const modeSelect = screen.getByLabelText(/^Inheritable by heirs/);
+      expect(modeSelect).toHaveValue("auto");
+      expect(screen.getByText(/Automatic: counts the full remaining balance/)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Inheritable amount today/)).not.toBeInTheDocument();
+
+      // Switch to partial and enter an amount; implied percentage appears.
+      await user.selectOptions(modeSelect, "partial");
+      const amountInput = screen.getByLabelText(/Inheritable amount today/);
+      await user.type(amountInput, "80000");
+      expect(screen.getByText(/About \u2066?40%\u2069? of today's balance/)).toBeInTheDocument();
+
+      // Exceeding total balance shows the capped notice.
+      await user.clear(amountInput);
+      await user.type(amountInput, "250000");
+      expect(screen.getByText(/capped at 100%/)).toBeInTheDocument();
+
+      await user.clear(amountInput);
+      await user.type(amountInput, "80000");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(async () => {
+        const [account] = (await loadProfileFromDb())!.pensionSavings.accounts;
+        expect(account.inheritable).toEqual({ mode: "partial", amount: 80000 });
+      });
+
+      // Edit to "none" clears the partial amount.
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.selectOptions(screen.getByLabelText(/^Inheritable by heirs/), "none");
+      expect(screen.queryByLabelText(/Inheritable amount today/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(async () => {
+        const [account] = (await loadProfileFromDb())!.pensionSavings.accounts;
+        expect(account.inheritable).toEqual({ mode: "none", amount: null });
+      });
+    });
+  });
+
   describe("where an account came from", () => {
     const REPORT = {
       id: "r1",

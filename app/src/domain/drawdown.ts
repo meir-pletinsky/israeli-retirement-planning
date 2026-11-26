@@ -133,6 +133,18 @@ export interface DrawdownBridgeYear {
   sales: BridgeSale[];
 }
 
+/** Estimated inheritable pension savings at the end of a simulated year, in today's money. */
+export interface DrawdownInheritable {
+  /** Unlocked/liquid inheritable pension capital remaining after this year's draw. */
+  liquidCapital: number;
+  /** Locked or pre-annuity inheritable pension balances remaining. */
+  lockedCapital: number;
+  /** Estimated remaining guaranteed annuity payments to heirs after annuity start. */
+  guaranteedAnnuity: number;
+  /** Sum of all three inheritable pension components (non-pension investments excluded). */
+  total: number;
+}
+
 export interface DrawdownYear {
   /** The primary user's age. For a couple, the spouse is `age` minus the age gap. */
   age: number;
@@ -172,6 +184,8 @@ export interface DrawdownYear {
   drawn: number;
   /** Set in the drawing years of the "taxSmart" strategy: which shares were sold and how the owners' brackets were used. */
   bridge?: DrawdownBridgeYear;
+  /** Estimated inheritable pension balances at the end of this year; omitted when `lean`. */
+  inheritable?: DrawdownInheritable;
 }
 
 /** Ways to run the simulation other than the household's own constant return. */
@@ -207,6 +221,41 @@ const emptyByKind = (): Record<SourceKind, number> => ({
   studyFund: 0,
   otherInvestments: 0,
 });
+
+function inheritableAtEndOfYear(state: readonly SourceState[], years: number): DrawdownInheritable {
+  let liquidCapital = 0;
+  let lockedCapital = 0;
+  let guaranteedAnnuity = 0;
+  for (const entry of state) {
+    const inh = entry.source.inheritable;
+    if (!inh || inh.share <= 0) continue;
+    const memberAge = entry.member.currentAge + years;
+    const { annuity } = entry.source;
+    const payingAnnuity =
+      annuity !== null && memberAge >= annuity.startAge && (years > 0 || entry.balance <= 0);
+    if (payingAnnuity) {
+      if (inh.guaranteedPaymentMonths > 0) {
+        const elapsedMonths = Math.max(0, (memberAge - annuity.startAge) * 12);
+        const remainingMonths = Math.max(0, inh.guaranteedPaymentMonths - elapsedMonths);
+        guaranteedAnnuity += remainingMonths * annuity.monthly * inh.share;
+      }
+      continue;
+    }
+    if (entry.balance <= 0) continue;
+    const inheritableBalance = entry.balance * inh.share;
+    if (annuity === null && memberAge >= entry.source.unlockAge) {
+      liquidCapital += inheritableBalance;
+    } else {
+      lockedCapital += inheritableBalance;
+    }
+  }
+  return {
+    liquidCapital,
+    lockedCapital,
+    guaranteedAnnuity,
+    total: liquidCapital + lockedCapital + guaranteedAnnuity,
+  };
+}
 
 /** One source's running position in the simulation. */
 interface SourceState {
@@ -904,6 +953,7 @@ function simulate(
     ]);
     const balances = emptyByKind();
     for (const entry of state) balances[entry.source.kind] += entry.balance;
+    const inheritable = lean ? undefined : inheritableAtEndOfYear(state, years);
     rows.push({
       age: primary.currentAge + years,
       yearsFromNow: years,
@@ -917,6 +967,7 @@ function simulate(
       spendable: unlockedTotal,
       drawn,
       ...(bridge ? { bridge } : {}),
+      ...(inheritable ? { inheritable } : {}),
     });
   }
 

@@ -6,6 +6,7 @@ import {
   type BacktestWindow,
   type IncomeBandKey,
   type IncomeBreakdownPoint,
+  type InheritablePensionPoint,
   type MonteCarloFanPoint,
   type NetIncomeYear,
   type NetWorthPoint,
@@ -154,6 +155,43 @@ export function TaxByYearTable({ years, caption }: { years: TaxYear[]; caption: 
       caption={caption}
       headers={[t("charts.table.age"), t("charts.table.tax")]}
       rows={years.map((year) => [year.age, money(year.taxMonthly)])}
+    />
+  );
+}
+
+/** Estimated inheritable pension savings at each age, with columns for the active components. */
+export function InheritablePensionTable({
+  points,
+  caption,
+}: {
+  points: InheritablePensionPoint[];
+  caption: string;
+}) {
+  const { t } = useTranslation();
+  const money = useMoney();
+  const hasLiquid = points.some((point) => point.liquidCapital > 0);
+  const hasLocked = points.some((point) => point.lockedCapital > 0);
+  const hasGuaranteed = points.some((point) => point.guaranteedAnnuity > 0);
+
+  const headers = [
+    t("charts.table.age"),
+    ...(hasLiquid ? [t("charts.table.inheritableLiquid")] : []),
+    ...(hasLocked ? [t("charts.table.inheritableLocked")] : []),
+    ...(hasGuaranteed ? [t("charts.table.inheritableGuaranteed")] : []),
+    t("charts.table.inheritableTotal"),
+  ];
+
+  return (
+    <DataTable
+      caption={caption}
+      headers={headers}
+      rows={points.map((point) => [
+        point.age,
+        ...(hasLiquid ? [money(point.liquidCapital)] : []),
+        ...(hasLocked ? [money(point.lockedCapital)] : []),
+        ...(hasGuaranteed ? [money(point.guaranteedAnnuity)] : []),
+        money(point.total),
+      ])}
     />
   );
 }

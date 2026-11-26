@@ -313,6 +313,27 @@ export const EMPTY_ACCOUNT_CONTRIBUTIONS: AccountContributions = {
 /** Whose account it is. Only meaningful for couples; everything else belongs to the primary user. */
 export type AccountOwner = "self" | "spouse";
 
+export const INHERITABLE_MODES = ["auto", "full", "partial", "none"] as const;
+export type InheritableMode = (typeof INHERITABLE_MODES)[number];
+
+/**
+ * User preference for estimating how much of a pension account is inheritable by heirs:
+ * - `auto`: determined from the product type, annuity conversion, and guaranteed payment months.
+ * - `full`: counts the full remaining balance (and guaranteed annuity payments if annuitized).
+ * - `partial`: counts a specified shekel share of today's balance (`amount`), scaled as the account grows or draws down.
+ * - `none`: excluded from the inheritable pension estimate.
+ */
+export interface InheritableSettings {
+  mode: InheritableMode;
+  /** Today's shekel amount treated as inheritable when `mode` is `"partial"`; null otherwise. */
+  amount: number | null;
+}
+
+export const EMPTY_INHERITABLE: InheritableSettings = {
+  mode: "auto",
+  amount: null,
+};
+
 export interface PensionAccount {
   id: string;
   /** Defaults to "self"; "spouse" accounts count only while the plan covers a spouse. */
@@ -333,6 +354,8 @@ export interface PensionAccount {
    * Ignored for every other product category.
    */
   lifeAnnuityFrom60: boolean;
+  /** Estimated inheritance setting used in What-If projections. */
+  inheritable: InheritableSettings;
   joinDate: string | null;
   liquidityDate: string | null;
   totalAccumulatedBalance: number | null;
@@ -355,6 +378,7 @@ export function createEmptyPensionAccount(): PensionAccount {
     legacyPolicyModel: null,
     accountStatus: null,
     lifeAnnuityFrom60: false,
+    inheritable: { ...EMPTY_INHERITABLE },
     joinDate: null,
     liquidityDate: null,
     totalAccumulatedBalance: null,
@@ -916,6 +940,13 @@ function normalizeAssumptions(value: Partial<Assumptions> | undefined): Assumpti
   };
 }
 
+function normalizeInheritable(value: Partial<InheritableSettings> | undefined): InheritableSettings {
+  const mode = oneOf(INHERITABLE_MODES, value?.mode, "auto");
+  if (mode !== "partial") return { mode, amount: null };
+  const amount = finiteOrNull(value?.amount);
+  return { mode, amount: amount !== null && amount >= 0 ? amount : null };
+}
+
 function isComparisonAges(value: unknown): value is [number, number, number] {
   return (
     Array.isArray(value) &&
@@ -974,6 +1005,7 @@ export function normalizeProfile(parsed: Partial<ProfileData> | null | undefined
         fundId: account.fundId ?? "",
         reportId: typeof account.reportId === "string" ? account.reportId : null,
         lifeAnnuityFrom60: account.lifeAnnuityFrom60 === true,
+        inheritable: normalizeInheritable(account.inheritable),
         insuranceCoverages: normalizeInsuranceCoverages(account.insuranceCoverages),
         investmentAndFees: {
           ...account.investmentAndFees,

@@ -24,6 +24,7 @@ export * from "./incomeBreakdown";
 export * from "./incomeComposition";
 export * from "./incomeSources";
 export * from "./incomeSurplus";
+export * from "./inheritablePension";
 export * from "./inputGuidance";
 export * from "./leavingEarly";
 export * from "./liquidityLadder";

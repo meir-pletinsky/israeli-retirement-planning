@@ -2,15 +2,22 @@ import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { cloneElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { BacktestWindow, MonteCarloFanPoint, NetIncomeYear, NetWorthPoint } from "../../domain";
+import type {
+  BacktestWindow,
+  InheritablePensionPoint,
+  MonteCarloFanPoint,
+  NetIncomeYear,
+  NetWorthPoint,
+} from "../../domain";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { BacktestChart } from "./BacktestChart";
 import { BACKTEST_COLOURS } from "./backtestColours";
 import { ChartFrame } from "./ChartFrame";
 import { CHART_COLORS } from "./chartPalette";
-import { BacktestTable, FanTable, NetIncomeTable, NetWorthTable } from "./ChartTables";
+import { BacktestTable, FanTable, InheritablePensionTable, NetIncomeTable, NetWorthTable } from "./ChartTables";
 import { ComparisonChart } from "./ComparisonChart";
 import { INCOME_BAND_COLORS } from "./incomeBandColors";
+import { InheritablePensionChart, InheritablePensionTooltip } from "./InheritablePensionChart";
 import { MonteCarloFanChart } from "./MonteCarloFanChart";
 import { NetIncomeChart } from "./NetIncomeChart";
 import { NetWorthChart, NetWorthTooltip } from "./NetWorthChart";
@@ -43,6 +50,11 @@ const netIncome: NetIncomeYear[] = [
 const windows: BacktestWindow[] = [
   { startYear: 1990, endYear: 2020, funded: true, shortfallAge: null, finalNetWorth: 500_000, netWorth: [1, 2, 3] },
   { startYear: 2000, endYear: 2030, funded: false, shortfallAge: 85, finalNetWorth: 0, netWorth: [1, 2, 0] },
+];
+const inheritablePoints: InheritablePensionPoint[] = [
+  { age: 60, total: 800_000, liquidCapital: 200_000, lockedCapital: 600_000, guaranteedAnnuity: 0 },
+  { age: 67, total: 500_000, liquidCapital: 200_000, lockedCapital: 0, guaranteedAnnuity: 300_000 },
+  { age: 80, total: 200_000, liquidCapital: 200_000, lockedCapital: 0, guaranteedAnnuity: 0 },
 ];
 
 const NAME = "Chart name";
@@ -138,6 +150,24 @@ describe("chart accessibility", () => {
     );
     expectNamedImage(container);
   });
+
+  it("names the inheritable pension chart", () => {
+    const { container } = render(
+      <InheritablePensionChart
+        name={NAME}
+        description={DESCRIPTION}
+        data={inheritablePoints}
+        currencySymbol="₪"
+        labels={{
+          total: "Estimated inheritable total",
+          liquidCapital: "Accessible capital",
+          lockedCapital: "Locked / pre-annuity balance",
+          guaranteedAnnuity: "Guaranteed annuity payments",
+        }}
+      />,
+    );
+    expectNamedImage(container);
+  });
 });
 
 describe("ChartFrame", () => {
@@ -180,6 +210,7 @@ describe("chart tables", () => {
         <FanTable fan={fan} caption="Fan" />
         <NetIncomeTable years={netIncome} caption="Net income" />
         <BacktestTable windows={windows} caption="Backtest" />
+        <InheritablePensionTable points={inheritablePoints} caption="Inheritable" />
       </>,
     );
     await screen.findByRole("table", { name: "Fan" });
@@ -187,6 +218,7 @@ describe("chart tables", () => {
       ["Fan", fan.length],
       ["Net income", netIncome.length],
       ["Backtest", windows.length],
+      ["Inheritable", inheritablePoints.length],
     ] as const) {
       const table = screen.getByRole("table", { name: caption });
       expect(table.querySelectorAll("tbody tr")).toHaveLength(rows);
@@ -317,6 +349,46 @@ describe("chart captions and tooltips", () => {
   it("shows no tooltip when nothing is hovered", () => {
     const { container } = render(<NetWorthTooltip active={false} payload={[]} currencySymbol="₪" />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows non-zero inheritable components and baseline in the inheritable tooltip", () => {
+    render(
+      <InheritablePensionTooltip
+        active
+        payload={[
+          {
+            payload: {
+              age: 67,
+              total: 500_000,
+              liquidCapital: 200_000,
+              lockedCapital: 0,
+              guaranteedAnnuity: 300_000,
+              baselineTotal: 600_000,
+            },
+          },
+        ]}
+        label={67}
+        currencySymbol="₪"
+        labels={{
+          total: "Estimated inheritable total",
+          liquidCapital: "Accessible capital",
+          lockedCapital: "Locked / pre-annuity balance",
+          guaranteedAnnuity: "Guaranteed annuity payments",
+        }}
+        baselineLabel="Your saved plan"
+      />,
+    );
+
+    expect(screen.getByText("Age 67")).toBeInTheDocument();
+    expect(screen.getByText("Accessible capital")).toBeInTheDocument();
+    expect(screen.getByText("₪200,000")).toBeInTheDocument();
+    expect(screen.getByText("Guaranteed annuity payments")).toBeInTheDocument();
+    expect(screen.getByText("₪300,000")).toBeInTheDocument();
+    expect(screen.getByText("Estimated inheritable total")).toBeInTheDocument();
+    expect(screen.getByText("₪500,000")).toBeInTheDocument();
+    expect(screen.getByText("Your saved plan")).toBeInTheDocument();
+    expect(screen.getByText("₪600,000")).toBeInTheDocument();
+    expect(screen.queryByText("Locked / pre-annuity balance")).not.toBeInTheDocument();
   });
 
   it("heads the comparison tooltip with the retirement age", () => {

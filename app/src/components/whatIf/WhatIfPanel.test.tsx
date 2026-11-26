@@ -399,4 +399,76 @@ describe("WhatIfPanel", () => {
     await user.click(screen.getByRole("button", { name: "Previous year" }));
     expect(heading(64)).toBeInTheDocument();
   });
+
+  it("shows estimated inheritable pension savings milestones and chart, and reacts to bridge changes", async () => {
+    const user = userEvent.setup();
+    await renderMixPanel({ esop: false, studyFund: true });
+
+    expect(
+      screen.getByRole("heading", { name: "Estimated inheritable pension savings" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Excludes bank deposits and stocks/)).toBeInTheDocument();
+    expect(screen.getByText(/At retirement \(age \u2066?62\u2069?\)/)).toBeInTheDocument();
+
+    // Switching from spending path to sustainable income updates the note.
+    await user.click(screen.getByRole("button", { name: "Sustainable income" }));
+    expect(screen.getByText(/on the sustainable income path/)).toBeInTheDocument();
+
+    // Moving the retirement age earlier introduces a draft vs-saved-plan comparison.
+    fireEvent.change(screen.getByLabelText("You stop working at age"), { target: { value: "58" } });
+    expect(await screen.findByText(/At retirement \(age \u2066?58\u2069?\)/)).toBeInTheDocument();
+
+    // Context-aware collapsed explanation calls out the annuity-conversion drop age and expands on click.
+    const summary = screen.getByText(/Why does this drop at age \u2066?60\u2069?\? How this estimate works/);
+    const details = summary.closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    await user.click(summary);
+    expect(details).toHaveAttribute("open");
+    expect(screen.getByText(/Why balances can drop at pension start/)).toBeInTheDocument();
+    expect(screen.getByText(/Accessible vs\. locked \/ pre-annuity balances/)).toBeInTheDocument();
+    expect(screen.getByText(/Guaranteed annuity payments:/)).toBeInTheDocument();
+  });
+
+  it("uses the plain 'How this estimate works' label when no annuity conversion drops the chart", async () => {
+    await saveProfileToDb(
+      buildTestProfile({
+        age: 50,
+        retirementAge: 60,
+        pensionBalances: [300_000],
+        pensionAccountOverrides: [{ productCategory: "studyFund", joinDate: "2015-01-01" }],
+        retirementMonthlyExpenses: 5_000,
+        investmentReturnPct: 4,
+        inflationPct: 2,
+      }),
+    );
+    await saveOnboardedToDb(true);
+    renderWithProviders(<WhatIfPanel bandLabels={bandLabels} />);
+    await screen.findByRole("heading", { name: "Estimated inheritable pension savings" });
+
+    expect(screen.getByText("How this estimate works")).toBeInTheDocument();
+    expect(screen.queryByText(/Why does this drop/)).not.toBeInTheDocument();
+  });
+
+  it("hides the inheritable pension section when the plan holds no pension accounts", async () => {
+    await saveProfileToDb(
+      buildTestProfile({
+        age: 50,
+        retirementAge: 60,
+        pensionBalances: [],
+        otherAssets: 400_000,
+        bankDeposits: [{ amount: 200_000, bankName: "Leumi" }],
+        retirementMonthlyExpenses: 5_000,
+        investmentReturnPct: 4,
+        inflationPct: 2,
+      }),
+    );
+    await saveOnboardedToDb(true);
+    renderWithProviders(<WhatIfPanel bandLabels={bandLabels} />);
+    await screen.findByLabelText("You stop working at age");
+
+    expect(
+      screen.queryByRole("heading", { name: "Estimated inheritable pension savings" }),
+    ).not.toBeInTheDocument();
+  });
 });
