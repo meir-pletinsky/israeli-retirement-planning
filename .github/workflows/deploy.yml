@@ -3,10 +3,16 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  # Daily refresh of the stock price files that are published with the app.
+  # Daily refresh of the stock price and pension product files published with the app.
+  # Runs after 05:30 UTC so data.gov.il's ~05:00 UTC daily upload has finished.
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "37 5 * * *"
   workflow_dispatch:
+    inputs:
+      force_pension_refresh:
+        description: "Force re-downloading pension product datasets (skip hash pre-check)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,6 +73,35 @@ jobs:
         with:
           path: app/public/stock-data
           key: stock-data-${{ github.run_id }}
+
+      # Pension product files (public/pension-data) are kept in the Actions cache alongside
+      # stock-data. On quiet days the refresh makes only 3 catalogue requests and writes nothing.
+      - name: Restore pension product files
+        id: pension-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: app/public/pension-data
+          key: pension-data-${{ github.run_id }}
+          restore-keys: pension-data-
+
+      - name: Refresh pension product files
+        id: pension-refresh
+        if: github.event_name != 'push' || steps.pension-cache.outputs.cache-matched-key == ''
+        continue-on-error: true
+        run: npm run pension-data
+        env:
+          FORCE: ${{ inputs.force_pension_refresh }}
+
+      - name: Warn when the pension refresh failed
+        if: steps.pension-refresh.outcome == 'failure'
+        run: echo "::warning title=Pension product refresh failed::Deploying with the previously cached pension product files, if any."
+
+      - name: Save pension product files
+        if: steps.pension-refresh.outputs.changed == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: app/public/pension-data
+          key: pension-data-${{ github.run_id }}
 
       - name: Build
         run: npm run build

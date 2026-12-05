@@ -1,0 +1,560 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pension-products.schema.json",
+  "title": "Cached pension product data (Gemel-Net, Pension-Net, Bituach-Net)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "source",
+    "units",
+    "datasets"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "publisher",
+        "site"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "publisher": {
+          "type": "string"
+        },
+        "site": {
+          "type": "string"
+        }
+      }
+    },
+    "units": {
+      "type": "object",
+      "required": [
+        "amounts",
+        "returns",
+        "fees"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amounts": {
+          "type": "string"
+        },
+        "returns": {
+          "type": "string"
+        },
+        "fees": {
+          "type": "string"
+        }
+      }
+    },
+    "datasets": {
+      "type": "object",
+      "required": [
+        "gemelNet",
+        "pensiaNet",
+        "bituachNet"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "gemelNet": {
+          "$ref": "#/$defs/gemelNetSection"
+        },
+        "pensiaNet": {
+          "$ref": "#/$defs/pensiaNetSection"
+        },
+        "bituachNet": {
+          "$ref": "#/$defs/bituachNetSection"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "month": {
+      "type": "integer",
+      "minimum": 199901,
+      "maximum": 209912
+    },
+    "monthOrNull": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 199901,
+      "maximum": 209912
+    },
+    "num": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "textOrNull": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "digits": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "dateOrNull": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "months": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/month"
+      }
+    },
+    "monthlyYield": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/num"
+      }
+    },
+    "resourceIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/uuid"
+      }
+    },
+    "company": {
+      "type": "object",
+      "required": [
+        "name",
+        "controllingCorporation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "controllingCorporation": {
+          "$ref": "#/$defs/textOrNull"
+        }
+      }
+    },
+    "companies": {
+      "type": "object",
+      "patternProperties": {
+        "^[0-9]+$": {
+          "$ref": "#/$defs/company"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pensionFunds": {
+      "type": "object",
+      "patternProperties": {
+        "^[0-9]+$": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "gemelNetTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "classification",
+        "managerId",
+        "targetPopulation",
+        "specialization",
+        "subSpecialization",
+        "inceptionDate",
+        "totalAssets",
+        "managementFee",
+        "depositFee",
+        "yearToDateYield",
+        "yield3Years",
+        "yield5Years",
+        "standardDeviation",
+        "sharpeRatio",
+        "stockExposure",
+        "foreignExposure",
+        "foreignCurrencyExposure",
+        "monthlyYield"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "classification": {
+          "$ref": "#/$defs/textOrNull"
+        },
+        "managerId": {
+          "$ref": "#/$defs/digits"
+        },
+        "targetPopulation": {
+          "$ref": "#/$defs/textOrNull"
+        },
+        "specialization": {
+          "$ref": "#/$defs/textOrNull"
+        },
+        "subSpecialization": {
+          "$ref": "#/$defs/textOrNull"
+        },
+        "inceptionDate": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "totalAssets": {
+          "$ref": "#/$defs/num"
+        },
+        "managementFee": {
+          "$ref": "#/$defs/num"
+        },
+        "depositFee": {
+          "$ref": "#/$defs/num"
+        },
+        "yearToDateYield": {
+          "$ref": "#/$defs/num"
+        },
+        "yield3Years": {
+          "$ref": "#/$defs/num"
+        },
+        "yield5Years": {
+          "$ref": "#/$defs/num"
+        },
+        "standardDeviation": {
+          "$ref": "#/$defs/num"
+        },
+        "sharpeRatio": {
+          "$ref": "#/$defs/num"
+        },
+        "stockExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "foreignExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "foreignCurrencyExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "monthlyYield": {
+          "$ref": "#/$defs/monthlyYield"
+        }
+      }
+    },
+    "pensiaNetTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "classification",
+        "managerId",
+        "pensionFundId",
+        "inceptionDate",
+        "totalAssets",
+        "managementFee",
+        "depositFee",
+        "yearToDateYield",
+        "yield3Years",
+        "yield5Years",
+        "standardDeviation",
+        "sharpeRatio",
+        "stockExposure",
+        "foreignExposure",
+        "foreignCurrencyExposure",
+        "actuarialAdjustment",
+        "actuarialAdjustmentMonth",
+        "monthlyYield"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "classification": {
+          "$ref": "#/$defs/textOrNull"
+        },
+        "managerId": {
+          "$ref": "#/$defs/digits"
+        },
+        "pensionFundId": {
+          "$ref": "#/$defs/digits"
+        },
+        "inceptionDate": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "totalAssets": {
+          "$ref": "#/$defs/num"
+        },
+        "managementFee": {
+          "$ref": "#/$defs/num"
+        },
+        "depositFee": {
+          "$ref": "#/$defs/num"
+        },
+        "yearToDateYield": {
+          "$ref": "#/$defs/num"
+        },
+        "yield3Years": {
+          "$ref": "#/$defs/num"
+        },
+        "yield5Years": {
+          "$ref": "#/$defs/num"
+        },
+        "standardDeviation": {
+          "$ref": "#/$defs/num"
+        },
+        "sharpeRatio": {
+          "$ref": "#/$defs/num"
+        },
+        "stockExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "foreignExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "foreignCurrencyExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "actuarialAdjustment": {
+          "$ref": "#/$defs/num"
+        },
+        "actuarialAdjustmentMonth": {
+          "$ref": "#/$defs/monthOrNull"
+        },
+        "monthlyYield": {
+          "$ref": "#/$defs/monthlyYield"
+        }
+      }
+    },
+    "bituachNetTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "classification",
+        "managerId",
+        "totalAssets",
+        "managementFee",
+        "depositFee",
+        "yearToDateYield",
+        "yield3Years",
+        "yield5Years",
+        "standardDeviation",
+        "sharpeRatio",
+        "stockExposure",
+        "foreignExposure",
+        "foreignCurrencyExposure",
+        "monthlyYield"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "classification": {
+          "$ref": "#/$defs/textOrNull"
+        },
+        "managerId": {
+          "$ref": "#/$defs/digits"
+        },
+        "totalAssets": {
+          "$ref": "#/$defs/num"
+        },
+        "managementFee": {
+          "$ref": "#/$defs/num"
+        },
+        "depositFee": {
+          "$ref": "#/$defs/num"
+        },
+        "yearToDateYield": {
+          "$ref": "#/$defs/num"
+        },
+        "yield3Years": {
+          "$ref": "#/$defs/num"
+        },
+        "yield5Years": {
+          "$ref": "#/$defs/num"
+        },
+        "standardDeviation": {
+          "$ref": "#/$defs/num"
+        },
+        "sharpeRatio": {
+          "$ref": "#/$defs/num"
+        },
+        "stockExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "foreignExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "foreignCurrencyExposure": {
+          "$ref": "#/$defs/num"
+        },
+        "monthlyYield": {
+          "$ref": "#/$defs/monthlyYield"
+        }
+      }
+    },
+    "gemelNetSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package",
+        "resourceIds",
+        "updatedAt",
+        "newestMonth",
+        "months",
+        "companies",
+        "tracks"
+      ],
+      "properties": {
+        "package": {
+          "const": "gemelnet"
+        },
+        "resourceIds": {
+          "$ref": "#/$defs/resourceIds"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "newestMonth": {
+          "$ref": "#/$defs/month"
+        },
+        "months": {
+          "$ref": "#/$defs/months"
+        },
+        "companies": {
+          "$ref": "#/$defs/companies"
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gemelNetTrack"
+          }
+        }
+      }
+    },
+    "pensiaNetSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package",
+        "resourceIds",
+        "updatedAt",
+        "newestMonth",
+        "months",
+        "companies",
+        "pensionFunds",
+        "tracks"
+      ],
+      "properties": {
+        "package": {
+          "const": "pensia-net"
+        },
+        "resourceIds": {
+          "$ref": "#/$defs/resourceIds"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "newestMonth": {
+          "$ref": "#/$defs/month"
+        },
+        "months": {
+          "$ref": "#/$defs/months"
+        },
+        "companies": {
+          "$ref": "#/$defs/companies"
+        },
+        "pensionFunds": {
+          "$ref": "#/$defs/pensionFunds"
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pensiaNetTrack"
+          }
+        }
+      }
+    },
+    "bituachNetSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package",
+        "resourceIds",
+        "updatedAt",
+        "newestMonth",
+        "months",
+        "companies",
+        "tracks"
+      ],
+      "properties": {
+        "package": {
+          "const": "insurance"
+        },
+        "resourceIds": {
+          "$ref": "#/$defs/resourceIds"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "newestMonth": {
+          "$ref": "#/$defs/month"
+        },
+        "months": {
+          "$ref": "#/$defs/months"
+        },
+        "companies": {
+          "$ref": "#/$defs/companies"
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bituachNetTrack"
+          }
+        }
+      }
+    }
+  }
+}

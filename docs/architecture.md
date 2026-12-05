@@ -271,6 +271,13 @@ app, so the historical backtest makes no request and works offline and the same 
 time. There is no refresh script: one row is appended by hand each January. Because it is US
 data it is in US purchasing power; the shekel is not modelled.
 
+**Israeli pension products.** The scheduled GitHub Action (`deploy.yml`) refreshes
+`public/pension-data/pension-products.json` daily via `npm run pension-data` from
+data.gov.il (Gemel-Net, Pension-Net, and Bituach-Net) and persists it alongside
+`pension-products.state.json` in the Actions cache. On quiet days the script checks
+predicted CSV MD5 hashes against the three catalogue endpoints without downloading rows,
+and publishes the compact 12-month dataset (~0.8 MB) with the app.
+
 ## Localization & RTL
 
 - Languages at launch: English (default), Russian, Hebrew.
