@@ -1,7 +1,9 @@
 import type { TFunction } from "i18next";
 
 import type { AccountFieldKey, PersonalFieldKey } from "../../domain/clearingHouseImport";
-import { formatNumber } from "../../i18n/formatters";
+import { formatDate, formatNumber } from "../../i18n/formatters";
+import { resolveTrackByRef, type PensionProductsFile } from "../../pensionProducts";
+import type { PensionProductRef } from "../../types";
 
 const MONEY_KEYS: ReadonlySet<AccountFieldKey> = new Set([
   "totalAccumulatedBalance",
@@ -24,7 +26,14 @@ const PERCENT_KEYS: ReadonlySet<AccountFieldKey> = new Set([
   "survivorSpousePercent",
   "feeFromAccumulationPercent",
   "feeFromDepositPercent",
+  "expectedAllInFeePercent",
   "reportedYtdReturnPercent",
+]);
+
+const DATE_KEYS: ReadonlySet<AccountFieldKey> = new Set([
+  "joinDate",
+  "liquidityDate",
+  "feeDiscountEndDate",
 ]);
 
 const OPTION_KEYS: ReadonlySet<AccountFieldKey> = new Set([
@@ -42,11 +51,17 @@ export function formatMoney(value: number, currency: string): string {
 
 export function formatAccountValue(
   key: AccountFieldKey,
-  value: string | number | boolean | null | undefined,
+  value: string | number | boolean | PensionProductRef | null | undefined,
   t: TFunction,
   currency: string,
+  pensionProducts?: PensionProductsFile | null,
 ): string {
   if (value === null || value === undefined || value === "") return EMPTY;
+  if (typeof value === "object") {
+    const resolved = pensionProducts ? resolveTrackByRef(pensionProducts, value) : null;
+    if (resolved) return `${resolved.track.name} (#${value.trackId})`;
+    return `#${value.trackId}`;
+  }
   if (typeof value === "boolean") return t(value ? "clearingHouse.review.yes" : "clearingHouse.review.no");
   if (OPTION_KEYS.has(key)) return t(`myData.steps.pensionSavings.options.${key}.${value}`);
   if (typeof value === "number") {
@@ -54,6 +69,7 @@ export function formatAccountValue(
     const formatted = formatNumber(value, { maximumFractionDigits: 2 });
     return PERCENT_KEYS.has(key) ? `${formatted}%` : formatted;
   }
+  if (DATE_KEYS.has(key)) return formatDate(value);
   return value;
 }
 

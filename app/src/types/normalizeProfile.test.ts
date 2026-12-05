@@ -687,4 +687,64 @@ describe("normalizeProfile", () => {
       ).toEqual([]);
     });
   });
+
+  describe("pension product link and Phase 2 account fields", () => {
+    it("fills safe defaults for accounts saved before pensionProductRef and fee-metadata fields existed", () => {
+      const profile = buildTestProfile({ age: 40, pensionBalances: [100_000] });
+      const legacyAccount = { ...profile.pensionSavings.accounts[0] } as Record<string, unknown>;
+      delete legacyAccount.pensionProductRef;
+      delete legacyAccount.hasActiveLoan;
+      const legacyFees = { ...profile.pensionSavings.accounts[0].investmentAndFees } as Record<string, unknown>;
+      delete legacyFees.feeDiscountEndDate;
+      delete legacyFees.expectedAllInFeePercent;
+      legacyAccount.investmentAndFees = legacyFees;
+
+      const normalized = normalizeProfile({
+        ...profile,
+        pensionSavings: { ...profile.pensionSavings, accounts: [legacyAccount] },
+      } as unknown as Parameters<typeof normalizeProfile>[0]);
+      const account = normalized.pensionSavings.accounts[0];
+      expect(account.pensionProductRef).toBeNull();
+      expect(account.hasActiveLoan).toBe(false);
+      expect(account.investmentAndFees.feeDiscountEndDate).toBeNull();
+      expect(account.investmentAndFees.expectedAllInFeePercent).toBeNull();
+    });
+
+    it("keeps valid pensionProductRef and drops malformed ones", () => {
+      const profile = buildTestProfile({
+        age: 40,
+        pensionBalances: [100_000, 50_000, 20_000],
+        pensionAccountOverrides: [
+          {
+            pensionProductRef: { dataset: "gemelNet", trackId: 103 },
+            hasActiveLoan: true,
+            legacyPolicyModel: "oldPensionFund",
+            investmentAndFees: {
+              investmentTrackName: "General",
+              feeFromAccumulationPercent: 0.5,
+              feeFromDepositPercent: 0,
+              profitSharingFeePercent: null,
+              hasStateYieldGuarantee: false,
+              reportedYtdReturnPercent: null,
+              feeDiscountEndDate: "2027-06-30",
+              expectedAllInFeePercent: 0.72,
+            },
+          },
+          { pensionProductRef: { dataset: "unknown" as never, trackId: 103 } },
+          { pensionProductRef: { dataset: "pensiaNet", trackId: -5 } },
+        ],
+      });
+      const normalized = normalizeProfile(profile);
+      expect(normalized.pensionSavings.accounts[0].pensionProductRef).toEqual({
+        dataset: "gemelNet",
+        trackId: 103,
+      });
+      expect(normalized.pensionSavings.accounts[0].hasActiveLoan).toBe(true);
+      expect(normalized.pensionSavings.accounts[0].legacyPolicyModel).toBe("oldPensionFund");
+      expect(normalized.pensionSavings.accounts[0].investmentAndFees.feeDiscountEndDate).toBe("2027-06-30");
+      expect(normalized.pensionSavings.accounts[0].investmentAndFees.expectedAllInFeePercent).toBe(0.72);
+      expect(normalized.pensionSavings.accounts[1].pensionProductRef).toBeNull();
+      expect(normalized.pensionSavings.accounts[2].pensionProductRef).toBeNull();
+    });
+  });
 });

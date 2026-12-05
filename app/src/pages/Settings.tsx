@@ -12,6 +12,12 @@ import { readProfileFile, type ProfileFile } from "../storage/profileIO";
 import { currentBrowserIsSafari } from "../storage/persistentStorage";
 import { areasEmptiedByImport, summarizePlan } from "../domain/planSummary";
 import { formatDate, formatLocalDate, formatNumber } from "../i18n/formatters";
+import {
+  formatYearMonth,
+  getCachedPensionProducts,
+  loadPensionProducts,
+  type PensionProductsFile,
+} from "../pensionProducts";
 import { hasProfileData, type ProfileData } from "../types";
 import { useBackupStatus } from "../app/backupStatus";
 import { useFolderSync } from "../app/folderSync";
@@ -44,6 +50,23 @@ export function Settings() {
   const { restoreDraft } = useWhatIfDraft();
   const folderSync = useFolderSync();
   const { rate: latestRate, settled: rateSettled } = useLatestUsdIlsRate(fxLookupEnabled);
+  const [pensionProducts, setPensionProducts] = useState<PensionProductsFile | null>(() =>
+    getCachedPensionProducts(),
+  );
+  const [pensionProductsStatus, setPensionProductsStatus] = useState<"idle" | "loading" | "unavailable">(
+    "idle",
+  );
+
+  async function handleLoadPensionProducts() {
+    setPensionProductsStatus("loading");
+    const loaded = await loadPensionProducts();
+    if (loaded) {
+      setPensionProducts(loaded);
+      setPensionProductsStatus("idle");
+    } else {
+      setPensionProductsStatus("unavailable");
+    }
+  }
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<(ProfileFile & { fileName: string }) | null>(null);
   const [restorePoint, setRestorePoint] = useState<RestorePoint | null>(null);
@@ -186,6 +209,84 @@ export function Settings() {
           onChange={setCpiLookupEnabled}
         />
         <p className="mt-2 text-xs text-slate-500">{t("settings.cpiLookupPrivacy")}</p>
+      </section>
+
+      <section className="card">
+        <h2 className="mb-2 text-sm font-semibold text-slate-700">
+          {t("pensionProducts.settings.title")}
+        </h2>
+        {pensionProducts ? (
+          <div className="flex flex-col gap-2 text-sm text-slate-700">
+            {(() => {
+              const latestUpdatedAt = [
+                pensionProducts.datasets.gemelNet.updatedAt,
+                pensionProducts.datasets.pensiaNet.updatedAt,
+                pensionProducts.datasets.bituachNet.updatedAt,
+              ]
+                .filter(Boolean)
+                .sort()
+                .at(-1);
+              return latestUpdatedAt ? (
+                <p className="text-xs text-slate-500">
+                  {t("pensionProducts.settings.generatedAt", {
+                    date: `\u2066${formatDate(latestUpdatedAt)}\u2069`,
+                  })}
+                </p>
+              ) : null;
+            })()}
+            <dl className="grid grid-cols-1 gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-3">
+              <div>
+                <dt className="font-semibold text-slate-800">{t("pensionProducts.datasets.gemelNet")}</dt>
+                <dd className="mt-0.5 text-slate-600">
+                  {t("pensionProducts.settings.datasetSummary", {
+                    count: formatNumber(pensionProducts.datasets.gemelNet.tracks.length),
+                    month: `\u2066${formatYearMonth(pensionProducts.datasets.gemelNet.newestMonth)}\u2069`,
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-800">{t("pensionProducts.datasets.pensiaNet")}</dt>
+                <dd className="mt-0.5 text-slate-600">
+                  {t("pensionProducts.settings.datasetSummary", {
+                    count: formatNumber(pensionProducts.datasets.pensiaNet.tracks.length),
+                    month: `\u2066${formatYearMonth(pensionProducts.datasets.pensiaNet.newestMonth)}\u2069`,
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-800">{t("pensionProducts.datasets.bituachNet")}</dt>
+                <dd className="mt-0.5 text-slate-600">
+                  {t("pensionProducts.settings.datasetSummary", {
+                    count: formatNumber(pensionProducts.datasets.bituachNet.tracks.length),
+                    month: `\u2066${formatYearMonth(pensionProducts.datasets.bituachNet.newestMonth)}\u2069`,
+                  })}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-xs text-slate-500">{t("pensionProducts.settings.attribution")}</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2 text-xs text-slate-500">
+            <p>{t("pensionProducts.settings.attribution")}</p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={pensionProductsStatus === "loading"}
+                onClick={() => void handleLoadPensionProducts()}
+                className="btn btn-sm btn-secondary"
+              >
+                {t(
+                  pensionProductsStatus === "loading"
+                    ? "pensionProducts.settings.loading"
+                    : "pensionProducts.settings.loadDetails",
+                )}
+              </button>
+              {pensionProductsStatus === "unavailable" && (
+                <span>{t("pensionProducts.settings.unavailable")}</span>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="card">

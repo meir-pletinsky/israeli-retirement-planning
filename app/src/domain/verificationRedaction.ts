@@ -38,10 +38,18 @@ const ENUM_KEYS = new Set([
   "category",
   "frequency",
   "necessity",
+  "dataset",
 ]);
 
 /** Text fields that hold a calendar date. */
-const DATE_KEYS = new Set(["joinDate", "liquidityDate", "grantDate", "purchaseDate", "vestDate"]);
+const DATE_KEYS = new Set([
+  "joinDate",
+  "liquidityDate",
+  "feeDiscountEndDate",
+  "grantDate",
+  "purchaseDate",
+  "vestDate",
+]);
 
 const ENUM_VALUE = /^[A-Za-z0-9_-]{1,40}$/;
 const DATE_VALUE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/;

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { PensionTrackPicker } from "../../components/PensionTrackPicker";
 import {
   defaultSelectedFields,
   nearestProjection,
@@ -8,6 +9,7 @@ import {
   type ImportedAccountCandidate,
 } from "../../domain/clearingHouseImport";
 import { formatDate } from "../../i18n/formatters";
+import type { PensionProductsFile, ResolvedTrack } from "../../pensionProducts";
 import type { PensionAccount } from "../../types";
 import { FieldRow } from "./FieldRow";
 import { formatAccountValue, formatMoney, productKindLabel } from "./formatFieldValue";
@@ -27,12 +29,14 @@ interface AccountReviewCardProps {
   state: AccountReviewState;
   retirementAge: number;
   currency: string;
+  pensionProducts?: PensionProductsFile | null;
   /** Every value is listed; otherwise only the ones worth a look. */
   expanded: boolean;
   onToggleExpanded: () => void;
   /** List only the values that will be imported. */
   onlySelected: boolean;
   onChange: (state: AccountReviewState) => void;
+  onTrackOverride?: (resolved: ResolvedTrack | null) => void;
 }
 
 const LINK_BUTTON =
@@ -44,10 +48,12 @@ export function AccountReviewCard({
   state,
   retirementAge,
   currency,
+  pensionProducts = null,
   expanded,
   onToggleExpanded,
   onlySelected,
   onChange,
+  onTrackOverride,
 }: AccountReviewCardProps) {
   const { t } = useTranslation();
   const existing = state.updateAccountId ? matched : null;
@@ -191,6 +197,23 @@ export function AccountReviewCard({
         </fieldset>
       )}
 
+      {pensionProducts && onTrackOverride && (
+        <div className="mt-3">
+          <PensionTrackPicker
+            data={pensionProducts}
+            value={candidate.fields.pensionProductRef?.value ?? null}
+            productCategory={candidate.fields.productCategory?.value ?? null}
+            compact
+            disabledReason={
+              candidate.fields.legacyPolicyModel?.value === "oldPensionFund"
+                ? t("pensionProducts.picker.oldPensionDisabled")
+                : null
+            }
+            onChange={onTrackOverride}
+          />
+        </div>
+      )}
+
       {(canExpand || (expanded && !onlySelected)) && (
         <div className="mt-2 flex flex-wrap items-center gap-1">
           {canExpand && (
@@ -236,10 +259,16 @@ export function AccountReviewCard({
                 key={key}
                 id={`${candidate.key}-${key}`}
                 label={t(`myData.steps.pensionSavings.fields.${key}`)}
-                value={formatAccountValue(key, imported.value, t, currency)}
+                value={formatAccountValue(key, imported.value, t, currency, pensionProducts)}
                 confidence={imported.confidence}
                 diff={diff}
-                currentValue={formatAccountValue(key, existing ? readField(existing, key) : null, t, currency)}
+                currentValue={formatAccountValue(
+                  key,
+                  existing ? readField(existing, key) : null,
+                  t,
+                  currency,
+                  pensionProducts,
+                )}
                 checked={state.selected.includes(key)}
                 disabled={!state.include}
                 highlight={attention}

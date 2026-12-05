@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useProfile } from "../../app/ProfileContext";
 import {
   assessOwner,
   defaultSelectedFields,
+  diffField,
+  enrichCandidatesWithCatalogue,
   matchCandidates,
   reportInfoFor,
   suggestOwner,
@@ -15,6 +17,7 @@ import {
   type ReportMapResult,
 } from "../../domain/clearingHouseImport";
 import { formatDate } from "../../i18n/formatters";
+import type { PensionProductsFile, ResolvedTrack } from "../../pensionProducts";
 import { hasProfileData, type AccountOwner, type PensionAccount } from "../../types";
 import { reportPersonLabel } from "../MyData/reportSource";
 import { AccountReviewCard } from "./AccountReviewCard";
@@ -47,11 +50,19 @@ interface ReviewStageProps {
   sample: boolean;
   /** The person the user started the import for; overrides the guess made from the report. */
   initialOwner?: AccountOwner | null;
+  pensionProducts?: PensionProductsFile | null;
   onApply: (plan: ImportPlan) => void;
   onStartOver: () => void;
 }
 
-export function ReviewStage({ parsed, sample, initialOwner = null, onApply, onStartOver }: ReviewStageProps) {
+export function ReviewStage({
+  parsed,
+  sample,
+  initialOwner = null,
+  pensionProducts = null,
+  onApply,
+  onStartOver,
+}: ReviewStageProps) {
   const { t } = useTranslation();
   const { profile } = useProfile();
   const { result } = parsed;
@@ -212,6 +223,7 @@ export function ReviewStage({ parsed, sample, initialOwner = null, onApply, onSt
         owner={owner}
         result={result}
         sample={sample}
+        pensionProducts={pensionProducts}
         blocked={needsConfirmation && !confirmed}
         onApply={onApply}
         onStartOver={onStartOver}
@@ -224,6 +236,7 @@ interface ReviewBodyProps {
   owner: AccountOwner;
   result: ReportMapResult;
   sample: boolean;
+  pensionProducts: PensionProductsFile | null;
   /** An unconfirmed warning stands between the user and importing. */
   blocked: boolean;
   onApply: (plan: ImportPlan) => void;
@@ -231,7 +244,7 @@ interface ReviewBodyProps {
 }
 
 /** Remounted when the owner changes, so the matches and starting ticks are recomputed. */
-function ReviewBody({ owner, result, sample, blocked, onApply, onStartOver }: ReviewBodyProps) {
+function ReviewBody({ owner, result, sample, pensionProducts, blocked, onApply, onStartOver }: ReviewBodyProps) {
   const { t } = useTranslation();
   const { profile } = useProfile();
   const currency = t("common.currencySymbol");
@@ -240,7 +253,10 @@ function ReviewBody({ owner, result, sample, blocked, onApply, onStartOver }: Re
   const accounts = sample ? NO_ACCOUNTS : profile.pensionSavings.accounts;
   const retirementAge = targetRetirementAge(profile, owner, personal);
 
-  const [candidates] = useState(() => withAnnuityFields(result.candidates, retirementAge));
+  const [candidates, setCandidates] = useState(() =>
+    enrichCandidatesWithCatalogue(withAnnuityFields(result.candidates, retirementAge), pensionProducts),
+  );
+  const enrichedRef = useRef(pensionProducts !== null);
   const [matches] = useState(() => matchCandidates(candidates, accounts, owner));
   const [states, setStates] = useState<Record<string, AccountReviewState>>(() =>
     Object.fromEntries(
@@ -251,6 +267,67 @@ function ReviewBody({ owner, result, sample, blocked, onApply, onStartOver }: Re
       }),
     ),
   );
+
+  useEffect(() => {
+    if (!pensionProducts || enrichedRef.current) return;
+    enrichedRef.current = true;
+    const enriched = enrichCandidatesWithCatalogue(
+      withAnnuityFields(result.candidates, retirementAge),
+      pensionProducts,
+    );
+    setCandidates(enriched);
+    setStates((current) => {
+      const next = { ...current };
+      for (const candidate of enriched) {
+        const ref = candidate.fields.pensionProductRef;
+        if (!ref) continue;
+        const prev = next[candidate.key];
+        if (!prev || prev.selected.includes("pensionProductRef")) continue;
+        const matchedId = matches.get(candidate.key);
+        const existing =
+          prev.updateAccountId && matchedId
+            ? (accounts.find((account) => account.id === matchedId) ?? null)
+            : null;
+        const diff = diffField(existing, "pensionProductRef", ref.value);
+        if (diff === "new" || diff === "fillsEmpty") {
+          next[candidate.key] = { ...prev, selected: [...prev.selected, "pensionProductRef"] };
+        }
+      }
+      return next;
+    });
+  }, [pensionProducts, result.candidates, retirementAge, matches, accounts]);
+
+  function handleTrackOverride(candidateKey: string, resolved: ResolvedTrack | null) {
+    setCandidates((current) =>
+      current.map((candidate) => {
+        if (candidate.key !== candidateKey) return candidate;
+        const nextFields = { ...candidate.fields };
+        if (resolved) {
+          nextFields.pensionProductRef = {
+            value: resolved.ref,
+            confidence: "official",
+            source: "manual",
+          };
+        } else {
+          delete nextFields.pensionProductRef;
+        }
+        return { ...candidate, fields: nextFields };
+      }),
+    );
+    setStates((current) => {
+      const prev = current[candidateKey];
+      if (!prev) return current;
+      const withoutRef = prev.selected.filter((key) => key !== "pensionProductRef");
+      return {
+        ...current,
+        [candidateKey]: {
+          ...prev,
+          include: resolved ? true : prev.include,
+          selected: resolved ? [...withoutRef, "pensionProductRef"] : withoutRef,
+        },
+      };
+    });
+  }
   // Made-up personal details are never pre-ticked into a profile that already holds real ones.
   const [selectedPersonal, setSelectedPersonal] = useState<PersonalFieldKey[]>(() =>
     sample && hasProfileData(profile) ? [] : defaultSelectedPersonal(personal, profile, owner),
@@ -423,12 +500,14 @@ function ReviewBody({ owner, result, sample, blocked, onApply, onStartOver }: Re
               state={states[candidate.key]}
               retirementAge={retirementAge}
               currency={currency}
+              pensionProducts={pensionProducts}
               expanded={expanded[candidate.key] ?? false}
               onToggleExpanded={() =>
                 setExpanded((current) => ({ ...current, [candidate.key]: !current[candidate.key] }))
               }
               onlySelected={onlySelected}
               onChange={(state) => setStates((current) => ({ ...current, [candidate.key]: state }))}
+              onTrackOverride={(resolved) => handleTrackOverride(candidate.key, resolved)}
             />
           );
         })}

@@ -73,13 +73,13 @@ export function resolveStatus(code: number | null): StatusResolution {
   }
 }
 
-/** `SUG-POLISA` for savings-linked life insurance (managers' insurance); pure savings policies and old pensions carry no equivalent. */
+/** `SUG-POLISA` for savings-linked life insurance (managers' insurance), plus explicit `"oldPensionFund"` for `PENSIA-VATIKA-O-HADASHA=1`. */
 export function resolveLegacyPolicyModel(
   productType: number | null,
   policyType: number | null,
   isOldPension: boolean,
 ): LegacyPolicyModel | null {
-  if (isOldPension) return null;
+  if (isOldPension) return "oldPensionFund";
   if (productType !== 1) return null;
   if (policyType === 2) return "adif";
   return policyType === null ? null : "none";

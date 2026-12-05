@@ -148,10 +148,12 @@ describe("product category", () => {
     expect(WARNING_SEVERITY.oldPensionFund).toBe("info");
   });
 
-  it("maps a preferred (adif) insurance policy and leaves old pension funds and savings policies without a model", () => {
+  it("maps a preferred (adif) insurance policy, marks old pension funds explicitly, and leaves savings policies without a model", () => {
     expect(candidateOf(policy({ policyType: 2 }), { type: 1 }).fields.legacyPolicyModel?.value).toBe("adif");
     expect(candidateOf(policy({ policyType: 3 }), { type: 1 }).fields.legacyPolicyModel?.value).toBe("none");
-    expect(candidateOf(policy({ policyType: 2, vatika: 1 }), { type: 2 }).fields.legacyPolicyModel).toBeUndefined();
+    expect(candidateOf(policy({ policyType: 2, vatika: 1 }), { type: 2 }).fields.legacyPolicyModel?.value).toBe(
+      "oldPensionFund",
+    );
     expect(candidateOf(policy({ policyType: 2 }), { type: 5 }).fields.legacyPolicyModel).toBeUndefined();
   });
 });

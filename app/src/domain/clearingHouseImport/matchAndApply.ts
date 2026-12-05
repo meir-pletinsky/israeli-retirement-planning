@@ -59,10 +59,18 @@ export function readField(account: PensionAccount, key: AccountFieldKey): FieldV
       return account.insuranceCoverages.survivorSpousePercent;
     case "investmentTrackName":
       return account.investmentAndFees.investmentTrackName || null;
+    case "pensionProductRef":
+      return account.pensionProductRef;
     case "feeFromAccumulationPercent":
       return account.investmentAndFees.feeFromAccumulationPercent;
     case "feeFromDepositPercent":
       return account.investmentAndFees.feeFromDepositPercent;
+    case "feeDiscountEndDate":
+      return account.investmentAndFees.feeDiscountEndDate;
+    case "expectedAllInFeePercent":
+      return account.investmentAndFees.expectedAllInFeePercent;
+    case "hasActiveLoan":
+      return account.hasActiveLoan ? true : null;
     case "reportedYtdReturnPercent":
       return account.investmentAndFees.reportedYtdReturnPercent;
     case "hasGuaranteedFactor":
@@ -134,6 +142,8 @@ export function writeField<K extends AccountFieldKey>(
       return { ...account, insuranceCoverages: { ...account.insuranceCoverages, survivorSpousePercent: v as number } };
     case "investmentTrackName":
       return { ...account, investmentAndFees: { ...account.investmentAndFees, investmentTrackName: v as string } };
+    case "pensionProductRef":
+      return { ...account, pensionProductRef: v as PensionAccount["pensionProductRef"] };
     case "feeFromAccumulationPercent":
       return {
         ...account,
@@ -144,6 +154,18 @@ export function writeField<K extends AccountFieldKey>(
         ...account,
         investmentAndFees: { ...account.investmentAndFees, feeFromDepositPercent: v as number },
       };
+    case "feeDiscountEndDate":
+      return {
+        ...account,
+        investmentAndFees: { ...account.investmentAndFees, feeDiscountEndDate: v as string },
+      };
+    case "expectedAllInFeePercent":
+      return {
+        ...account,
+        investmentAndFees: { ...account.investmentAndFees, expectedAllInFeePercent: v as number },
+      };
+    case "hasActiveLoan":
+      return { ...account, hasActiveLoan: v as boolean };
     case "reportedYtdReturnPercent":
       return {
         ...account,
@@ -172,6 +194,9 @@ export function diffField(existing: PensionAccount | null, key: AccountFieldKey,
   if (current === null || current === undefined || current === "") return "fillsEmpty";
   if (typeof current === "number" && typeof incoming === "number") {
     return Math.abs(current - incoming) < 0.005 ? "same" : "differs";
+  }
+  if (typeof current === "object" && typeof incoming === "object") {
+    return current.dataset === incoming.dataset && current.trackId === incoming.trackId ? "same" : "differs";
   }
   return current === incoming ? "same" : "differs";
 }

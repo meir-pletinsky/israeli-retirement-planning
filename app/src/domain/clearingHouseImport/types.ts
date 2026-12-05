@@ -4,6 +4,7 @@ import type {
   Gender,
   LegacyPolicyModel,
   MaritalStatus,
+  PensionProductRef,
   ProductCategory,
 } from "../../types";
 
@@ -45,8 +46,12 @@ export interface ImportedFieldValues {
   monthlySurvivorsSpousePension: number;
   survivorSpousePercent: number;
   investmentTrackName: string;
+  pensionProductRef: PensionProductRef;
   feeFromAccumulationPercent: number;
   feeFromDepositPercent: number;
+  feeDiscountEndDate: string;
+  expectedAllInFeePercent: number;
+  hasActiveLoan: boolean;
   reportedYtdReturnPercent: number;
   hasGuaranteedFactor: boolean;
   conversionFactor: number;
@@ -79,8 +84,12 @@ export const ACCOUNT_FIELD_KEYS: readonly AccountFieldKey[] = [
   "monthlySurvivorsSpousePension",
   "survivorSpousePercent",
   "investmentTrackName",
+  "pensionProductRef",
   "feeFromAccumulationPercent",
   "feeFromDepositPercent",
+  "feeDiscountEndDate",
+  "expectedAllInFeePercent",
+  "hasActiveLoan",
   "reportedYtdReturnPercent",
   "hasGuaranteedFactor",
   "conversionFactor",
@@ -112,7 +121,11 @@ export type ImportWarningCode =
   | "newerSchemaVersion"
   | "personalConflict"
   | "manualLayerCalculation"
-  | "clientChoiceBalance";
+  | "clientChoiceBalance"
+  | "trackNotFoundInCatalogue"
+  | "importedYtdMismatch"
+  | "importedCategoryMismatch"
+  | "activeLoanDetected";
 
 export interface ImportWarning {
   code: ImportWarningCode;
@@ -144,6 +157,10 @@ export const WARNING_SEVERITY: Record<ImportWarningCode, "info" | "warning"> = {
   personalConflict: "warning",
   manualLayerCalculation: "warning",
   clientChoiceBalance: "info",
+  trackNotFoundInCatalogue: "info",
+  importedYtdMismatch: "info",
+  importedCategoryMismatch: "warning",
+  activeLoanDetected: "info",
 };
 
 export type SkipReason = "noRetirementBalance" | "closedOrCancelled" | "noBalanceData";
@@ -190,6 +207,8 @@ export interface ImportedAccountCandidate {
   display: { planName: string | null; employerName: string | null };
   /** `yyyy-mm-dd` valuation date of the balance, if the report states one. */
   valuationDate: string | null;
+  /** Raw 30-digit `<KOD-MASLUL-HASHKAA>` from XML for CMA catalogue auto-matching (never stored on profile). */
+  cmaTrackCode?: string | null;
 }
 
 export interface PersonalSuggestions {

@@ -203,7 +203,22 @@ function mapPolicy(policy: XmlNode, context: PolicyContext, key: string, now: Da
   if (category.warning) warnings.push(category.warning);
 
   const model = resolveLegacyPolicyModel(productType, numberAt(policy, "SUG-POLISA"), isOldPension);
-  if (model) put(fields, "legacyPolicyModel", model, "official", "SUG-POLISA");
+  if (model) {
+    put(
+      fields,
+      "legacyPolicyModel",
+      model,
+      isOldPension ? "derived" : "official",
+      isOldPension ? "PENSIA-VATIKA-O-HADASHA" : "SUG-POLISA",
+    );
+  }
+
+  const activeLoan =
+    numberAt(policy, "YESH-HALVAA-BAMUTZAR") ?? numberAt(policy, "PirteiTaktziv", "YESH-HALVAA-BAMUTZAR");
+  if (activeLoan === 1) {
+    put(fields, "hasActiveLoan", true, "official", "YESH-HALVAA-BAMUTZAR");
+    warnings.push({ code: "activeLoanDetected" });
+  }
 
   if (status.kind === "status") {
     put(fields, "accountStatus", status.value, "official", "STATUS-POLISA-O-CHESHBON");
@@ -228,8 +243,8 @@ function mapPolicy(policy: XmlNode, context: PolicyContext, key: string, now: Da
 
   mapBalance(policy, balanceBlocks, category.category, fields, warnings);
   if (isActive) mapContributions(policy, usableSalary, fields, warnings);
-  mapFees(policy, fields, warnings);
-  mapTrack(policy, fields, warnings);
+  mapFees(policy, fields, warnings, isOldPension, now);
+  const cmaTrackCode = mapTrack(policy, fields, warnings, isOldPension);
   mapReturn(policy, fields);
   mapCoverages(policy, fields);
 
@@ -249,6 +264,7 @@ function mapPolicy(policy: XmlNode, context: PolicyContext, key: string, now: Da
       annuityBasis: annuityBasisFor(category.category, isOldPension, (fields.post2008AnnuityBalance?.value ?? 0) > 0),
       display: { planName: textAt(policy, "SHEM-TOCHNIT"), employerName: context.employerName },
       valuationDate,
+      cmaTrackCode,
     },
   };
 }
@@ -503,9 +519,30 @@ function pickFee(rates: number[], cap: number): FeePick | null {
   return { value: Math.max(...plausible), differs, confidence: differs ? "uncertain" : "official" };
 }
 
-function mapFees(policy: XmlNode, fields: ImportedFields, warnings: ImportWarning[]): void {
+function mapFees(
+  policy: XmlNode,
+  fields: ImportedFields,
+  warnings: ImportWarning[],
+  isOldPension: boolean,
+  now: Date,
+): void {
   const structure = allAt(policy, "PirteiTaktziv", "PerutHotzaot", "MivneDmeiNihul", "PerutMivneDmeiNihul");
   const actual = at(policy, "PirteiTaktziv", "PerutHotzaot", "HotzaotBafoalLehodeshDivoach");
+
+  // Capture fee-discount expiry date (`TAARICH-SIUM-HATAVA`) when present on fee rows.
+  const discountDates = structure
+    .filter((row) => {
+      const hasDiscount = numberAt(row, "KAYEMET-HATAVA");
+      return hasDiscount === null || hasDiscount === 1;
+    })
+    .map((row) => parseReportDate(textAt(row, "TAARICH-SIUM-HATAVA")))
+    .filter((date): date is string => date !== null);
+  if (discountDates.length > 0) {
+    const todayIso = now.toISOString().slice(0, 10);
+    const upcoming = discountDates.filter((d) => d >= todayIso).sort();
+    const chosen = upcoming[0] ?? [...discountDates].sort().at(-1)!;
+    put(fields, "feeDiscountEndDate", chosen, "official", "TAARICH-SIUM-HATAVA");
+  }
 
   const ratesFor = (basis: number): number[] => [
     ...new Set(
@@ -525,7 +562,8 @@ function mapFees(policy: XmlNode, fields: ImportedFields, warnings: ImportWarnin
   );
   if (seen.length === 0) return;
   if (!seen.some((value) => value > 0)) {
-    warnings.push({ code: "feesAllZero" });
+    // Old defined-benefit funds always report 0% structure fees; no need to warn.
+    if (!isOldPension) warnings.push({ code: "feesAllZero" });
     return;
   }
 
@@ -566,22 +604,59 @@ function mapReturn(policy: XmlNode, fields: ImportedFields): void {
   put(fields, "reportedYtdReturnPercent", round2(reported), "official", "SHEUR-TSUA-NETO");
 }
 
-function mapTrack(policy: XmlNode, fields: ImportedFields, warnings: ImportWarning[]): void {
-  const tracks = allAt(policy, "PirteiTaktziv", "PerutMasluleiHashkaa")
-    .map((row) => ({
-      role: numberAt(row, "KOD-SUG-MASLUL"),
-      name: textAt(row, "SHEM-MASLUL-HASHKAA"),
-      amount: numberAt(row, "SCHUM-TZVIRA-BAMASLUL") ?? 0,
-    }))
-    .filter((track): track is { role: number | null; name: string; amount: number } => track.name !== null);
+function mapTrack(
+  policy: XmlNode,
+  fields: ImportedFields,
+  warnings: ImportWarning[],
+  isOldPension: boolean,
+): string | null {
+  interface AggregatedTrack {
+    role: number | null;
+    name: string | null;
+    code: string | null;
+    amount: number;
+    expectedAllInFee: number | null;
+  }
 
-  const largest = (role: number) =>
-    tracks.filter((track) => track.role === role).reduce<(typeof tracks)[number] | null>(
-      (best, track) => (best === null || track.amount > best.amount ? track : best),
-      null,
-    );
-  const accumulationTrack = largest(TRACK_FOR_ACCUMULATION);
-  const depositTrack = largest(TRACK_FOR_DEPOSITS);
+  // Deduplicate repeated rows for the same track (e.g. split by `KOD-SUG-HAFRASHA` in KGM/ING reports),
+  // summing accumulation balances so dominant-track selection reflects the real allocation.
+  const grouped = new Map<string, AggregatedTrack>();
+  for (const row of allAt(policy, "PirteiTaktziv", "PerutMasluleiHashkaa")) {
+    const role = numberAt(row, "KOD-SUG-MASLUL");
+    const name = textAt(row, "SHEM-MASLUL-HASHKAA");
+    const code = textAt(row, "KOD-MASLUL-HASHKAA");
+    const amount = numberAt(row, "SCHUM-TZVIRA-BAMASLUL") ?? 0;
+    const expectedAllInFee = numberAt(row, "SHIUR-ALUT-SHNATIT-ZPUIA-LMSLUL-HASHKAH");
+    if (name === null && code === null) continue;
+
+    const dedupeKey = `${role ?? -1}|${code ?? name ?? ""}`;
+    const existing = grouped.get(dedupeKey);
+    if (existing) {
+      existing.amount += Math.max(0, amount);
+      if (existing.name === null && name !== null) existing.name = name;
+      if (existing.code === null && code !== null) existing.code = code;
+      if (existing.expectedAllInFee === null && expectedAllInFee !== null) {
+        existing.expectedAllInFee = expectedAllInFee;
+      }
+    } else {
+      grouped.set(dedupeKey, {
+        role,
+        name,
+        code,
+        amount: Math.max(0, amount),
+        expectedAllInFee,
+      });
+    }
+  }
+
+  const tracks = [...grouped.values()];
+  const largest = (role: number, requireName: boolean): AggregatedTrack | null =>
+    tracks
+      .filter((track) => track.role === role && (!requireName || track.name !== null))
+      .reduce<AggregatedTrack | null>((best, track) => (best === null || track.amount > best.amount ? track : best), null);
+
+  const accumulationTrack = largest(TRACK_FOR_ACCUMULATION, true);
+  const depositTrack = largest(TRACK_FOR_DEPOSITS, true);
 
   if (accumulationTrack?.name) {
     put(fields, "investmentTrackName", accumulationTrack.name, "official", "SHEM-MASLUL-HASHKAA");
@@ -592,6 +667,26 @@ function mapTrack(policy: XmlNode, fields: ImportedFields, warnings: ImportWarni
     put(fields, "investmentTrackName", depositTrack.name, "derived", "SHEM-MASLUL-HASHKAA");
     warnings.push({ code: "trackFromDepositOnly" });
   }
+
+  const primary =
+    largest(TRACK_FOR_ACCUMULATION, false) ??
+    largest(TRACK_FOR_DEPOSITS, false) ??
+    tracks.reduce<AggregatedTrack | null>((best, track) => (best === null || track.amount > best.amount ? track : best), null);
+
+  if (primary?.expectedAllInFee !== null && primary?.expectedAllInFee !== undefined) {
+    if (primary.expectedAllInFee > 0 && primary.expectedAllInFee <= 10) {
+      put(
+        fields,
+        "expectedAllInFeePercent",
+        round2(primary.expectedAllInFee),
+        "official",
+        "SHIUR-ALUT-SHNATIT-ZPUIA-LMSLUL-HASHKAH",
+      );
+    }
+  }
+
+  if (isOldPension) return null;
+  return primary?.code ?? null;
 }
 
 function mapCoverages(policy: XmlNode, fields: ImportedFields): void {

@@ -20,6 +20,7 @@ import { EmptyState } from "../components/EmptyState";
 import { FeasibilityCard } from "../components/FeasibilityCard";
 import { KpiCard } from "../components/KpiCard";
 import { MoreDetail } from "../components/MoreDetail";
+import { PensionAlertsCard } from "../components/PensionAlertsCard";
 import { PortfolioSummaryCard } from "../components/PortfolioSummaryCard";
 import { RetireAgeChecksCard } from "../components/RetireAgeChecksCard";
 import { RetirementSnapshot } from "../components/RetirementSnapshot";
@@ -53,6 +54,11 @@ import {
   successPercent,
 } from "../domain";
 import { formatNumber } from "../i18n/formatters";
+import {
+  computePortfolioExposure,
+  runPortfolioCrossChecks,
+  usePensionProducts,
+} from "../pensionProducts";
 
 const SUCCESS_STATUS = { strong: "positive", fair: "neutral", weak: "negative" } as const;
 
@@ -63,6 +69,7 @@ export function Dashboard() {
   const { t } = useTranslation();
   const formatAge = useFormatAge();
   const { onboarded, profile } = useProfile();
+  const { data: pensionProducts } = usePensionProducts();
   const currencySymbol = t("common.currencySymbol");
   const takeaways = useChartTakeaways();
   // Only the success rate is shown here, so the search for a dependable spending level is skipped
@@ -86,6 +93,22 @@ export function Dashboard() {
         : null,
     [onboarded, profile],
   );
+  const pensionExposure = useMemo(
+    () =>
+      onboarded && pensionProducts
+        ? computePortfolioExposure(profile.pensionSavings.accounts, pensionProducts)
+        : null,
+    [onboarded, pensionProducts, profile.pensionSavings.accounts],
+  );
+  const pensionFindings = useMemo(() => {
+    if (!onboarded || !pensionProducts) return [];
+    const reportDatesById = new Map(
+      profile.pensionSavings.reports.map((report) => [report.id, report.reportDate ?? null]),
+    );
+    return runPortfolioCrossChecks(profile.pensionSavings.accounts, pensionProducts, {
+      reportDatesById,
+    });
+  }, [onboarded, pensionProducts, profile.pensionSavings.accounts, profile.pensionSavings.reports]);
 
   if (!onboarded || !snapshot) {
     return (
@@ -365,6 +388,7 @@ export function Dashboard() {
           <PortfolioSummaryCard
             portfolio={breakdownPortfolio(profile)}
             returnPct={profile.assumptions.investmentReturnPct}
+            pensionExposure={pensionExposure}
           />
           <BudgetCard
             expenses={profile.expenses}
@@ -378,6 +402,8 @@ export function Dashboard() {
       <DataGapsCard gaps={gaps} horizonAge={horizonAge} />
 
       <CoverNoticeCard notices={coverNotices} />
+
+      <PensionAlertsCard findings={pensionFindings} accounts={profile.pensionSavings.accounts} />
 
       <MoreDetail summary={t("dashboard.moreDetail")}>
         <FeasibilityCard

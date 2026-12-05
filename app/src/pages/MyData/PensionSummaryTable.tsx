@@ -2,6 +2,12 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { isFlexiblePayoutAccount, resolveAccountPayoutPlan } from "../../domain";
+import {
+  isOldPensionAccount,
+  resolveTrackByRef,
+  usesProfitSharingFeeModel,
+  type PensionProductsFile,
+} from "../../pensionProducts";
 import type { ImportedReport, PensionAccount } from "../../types";
 import { sumBalances } from "./pensionPeople";
 import { accountSourceLabel } from "./reportSource";
@@ -25,6 +31,8 @@ interface PensionSummaryTableProps {
   toolbar: ReactNode;
   /** Shown instead of the table while the person has no accounts. */
   emptyMessage: ReactNode;
+  pensionProducts?: PensionProductsFile | null;
+  onCompare?: (account: PensionAccount) => void;
   onEdit: (account: PensionAccount) => void;
   onRemove: (account: PensionAccount) => void;
   /** Notes shown under the table. */
@@ -38,6 +46,8 @@ export function PensionSummaryTable({
   reports,
   toolbar,
   emptyMessage,
+  pensionProducts = null,
+  onCompare,
   onEdit,
   onRemove,
   children,
@@ -60,13 +70,35 @@ export function PensionSummaryTable({
         ]
           .filter(Boolean)
           .join(" · ");
+        const linked =
+          pensionProducts && account.pensionProductRef
+            ? resolveTrackByRef(pensionProducts, account.pensionProductRef)
+            : null;
         return (
           <>
             <span className="block font-medium text-slate-900">
               {account.providerName || categoryLabel(account) || t(`${FIELDS}.untitledAccount`)}
             </span>
             {references && <span className="mt-0.5 block text-xs text-slate-500">{references}</span>}
-            <span className="chip mt-1.5 bg-slate-100 text-slate-700 ring-1 ring-slate-200">{accountSourceLabel(account, reports, t)}</span>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+              <span className="chip bg-slate-100 text-slate-700 ring-1 ring-slate-200">
+                {accountSourceLabel(account, reports, t)}
+              </span>
+              {linked && (
+                <span
+                  className="chip bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                  title={linked.track.name}
+                  dir="auto"
+                >
+                  #{linked.track.id} · {linked.track.name}
+                </span>
+              )}
+              {account.hasActiveLoan && (
+                <span className="chip bg-amber-50 text-amber-800 ring-1 ring-amber-200">
+                  {t("pensionProducts.switchability.activeLoanShort")}
+                </span>
+              )}
+            </div>
           </>
         );
       },
@@ -135,7 +167,31 @@ export function PensionSummaryTable({
       key: "fee",
       header: t(`${FIELDS}.fields.feeFromAccumulationPercent`),
       numeric: true,
-      cell: (account) => formatPercent(account.investmentAndFees.feeFromAccumulationPercent),
+      cell: (account) => {
+        const fee = account.investmentAndFees.feeFromAccumulationPercent;
+        const linked =
+          pensionProducts && account.pensionProductRef
+            ? resolveTrackByRef(pensionProducts, account.pensionProductRef)
+            : null;
+        const showAboveAvg =
+          linked !== null &&
+          !usesProfitSharingFeeModel(account, linked) &&
+          fee !== null &&
+          linked.track.managementFee !== null &&
+          fee - linked.track.managementFee >= 0.05;
+        return (
+          <>
+            <span className="block">{formatPercent(fee)}</span>
+            {showAboveAvg && (
+              <span className="chip mt-1 bg-amber-50 text-amber-800 ring-1 ring-amber-200">
+                {t("pensionProducts.picker.avgFeeShort", {
+                  fee: linked.track.managementFee!.toFixed(2),
+                })}
+              </span>
+            )}
+          </>
+        );
+      },
     },
     {
       key: "annuity",
@@ -157,11 +213,39 @@ export function PensionSummaryTable({
       emptyMessage={emptyMessage}
       collapseSecondary
       rowActions={(account, describedBy) => (
-        <RowActions
-          describedBy={describedBy}
-          onEdit={() => onEdit(account)}
-          onRemove={() => onRemove(account)}
-        />
+        <div className="flex items-center justify-end gap-0.5">
+          {onCompare && pensionProducts && !isOldPensionAccount(account) && (
+            <button
+              type="button"
+              aria-describedby={describedBy}
+              onClick={() => onCompare(account)}
+              title={t("pensionProducts.dealFinder.compareAction")}
+              className="btn btn-sm h-8 w-8 p-0 text-slate-500 hover:bg-brand-50 hover:text-brand-700 focus-visible:bg-brand-50 focus-visible:text-brand-700"
+            >
+              <span className="sr-only">{t("pensionProducts.dealFinder.compareAction")}</span>
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M18 20V10" />
+                <path d="M12 20V4" />
+                <path d="M6 20v-6" />
+              </svg>
+            </button>
+          )}
+          <RowActions
+            describedBy={describedBy}
+            onEdit={() => onEdit(account)}
+            onRemove={() => onRemove(account)}
+          />
+        </div>
       )}
     >
       {children}

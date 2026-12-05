@@ -1,3 +1,5 @@
+import { DATASET_KEYS, type DatasetKey } from "../pensionProducts/format";
+
 export type Gender = "male" | "female";
 
 export type MaritalStatus = "single" | "married" | "divorced" | "widowed";
@@ -227,7 +229,28 @@ export type LegacyPolicyModel =
   | "adif"
   | "meitav"
   | "profitSharing1992"
-  | "budgetary";
+  | "budgetary"
+  | "oldPensionFund";
+
+/** Composite link to a published track in `pension-products.json` (`trackId` is unique only within its dataset). */
+export interface PensionProductRef {
+  dataset: DatasetKey;
+  trackId: number;
+}
+
+export function normalizePensionProductRef(value: unknown): PensionProductRef | null {
+  if (typeof value !== "object" || value === null) return null;
+  const candidate = value as Partial<PensionProductRef>;
+  if (!DATASET_KEYS.includes(candidate.dataset as DatasetKey)) return null;
+  if (
+    typeof candidate.trackId !== "number" ||
+    !Number.isInteger(candidate.trackId) ||
+    candidate.trackId <= 0
+  ) {
+    return null;
+  }
+  return { dataset: candidate.dataset as DatasetKey, trackId: candidate.trackId };
+}
 
 export type AccountStatus =
   | "activeContributing"
@@ -289,6 +312,10 @@ export interface InvestmentAndFees {
    * year-to-date, not annual, and the projection never uses it: it is shown as a reference only.
    */
   reportedYtdReturnPercent: number | null;
+  /** `yyyy-mm-dd` expiry date of a negotiated management-fee discount, if reported or entered. */
+  feeDiscountEndDate: string | null;
+  /** Expected total annual cost % (management fee + direct investment expenses) from Mislaka XML, if reported. */
+  expectedAllInFeePercent: number | null;
 }
 
 /** Ongoing deposit rates into an account, each as a percent of gross monthly salary. */
@@ -366,6 +393,10 @@ export interface PensionAccount {
   policyNumber: string;
   /** Fund / program identifier ("mispar kupa"), for matching the account to published fund data later. Reference only. */
   fundId: string;
+  /** Link to the published CMA track in `pension-products.json` (`gemelNet` / `pensiaNet` / `bituachNet`), if matched. */
+  pensionProductRef: PensionProductRef | null;
+  /** True when the account currently carries an active loan (blocks external provider transfers until repaid). */
+  hasActiveLoan: boolean;
   /** The imported report that last wrote to this account (see `PensionSavingsData.reports`); null = entered by hand. */
   reportId: string | null;
   productCategory: ProductCategory | null;
@@ -397,6 +428,8 @@ export function createEmptyPensionAccount(): PensionAccount {
     providerName: "",
     policyNumber: "",
     fundId: "",
+    pensionProductRef: null,
+    hasActiveLoan: false,
     reportId: null,
     productCategory: null,
     legacyPolicyModel: null,
@@ -435,6 +468,8 @@ export function createEmptyPensionAccount(): PensionAccount {
       profitSharingFeePercent: null,
       hasStateYieldGuarantee: false,
       reportedYtdReturnPercent: null,
+      feeDiscountEndDate: null,
+      expectedAllInFeePercent: null,
     },
   };
 }
@@ -1037,6 +1072,8 @@ export function normalizeProfile(parsed: Partial<ProfileData> | null | undefined
         owner: account.owner === "spouse" ? "spouse" : "self",
         policyNumber: account.policyNumber ?? "",
         fundId: account.fundId ?? "",
+        pensionProductRef: normalizePensionProductRef(account.pensionProductRef),
+        hasActiveLoan: account.hasActiveLoan === true,
         reportId: typeof account.reportId === "string" ? account.reportId : null,
         lifeAnnuityFrom60: account.lifeAnnuityFrom60 === true,
         payoutPlan: normalizePayoutPlan(account.payoutPlan),
@@ -1045,6 +1082,12 @@ export function normalizeProfile(parsed: Partial<ProfileData> | null | undefined
         investmentAndFees: {
           ...account.investmentAndFees,
           reportedYtdReturnPercent: finiteOrNull(account.investmentAndFees?.reportedYtdReturnPercent),
+          feeDiscountEndDate:
+            typeof account.investmentAndFees?.feeDiscountEndDate === "string" &&
+            account.investmentAndFees.feeDiscountEndDate !== ""
+              ? account.investmentAndFees.feeDiscountEndDate
+              : null,
+          expectedAllInFeePercent: finiteOrNull(account.investmentAndFees?.expectedAllInFeePercent),
         },
         contributions: {
           ...EMPTY_ACCOUNT_CONTRIBUTIONS,

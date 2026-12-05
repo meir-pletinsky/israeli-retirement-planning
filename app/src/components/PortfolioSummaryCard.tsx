@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import type { PortfolioBreakdown } from "../domain";
 import { formatDate, formatNumber } from "../i18n/formatters";
 import { formatPercent } from "../pages/MyData/summaryFormat";
+import type { PortfolioLookThroughExposure } from "../pensionProducts";
 import { PORTFOLIO_KIND_COLORS } from "./charts/portfolioColors";
 import { PORTFOLIO_INPUT_TARGET } from "./portfolioInputTargets";
 
@@ -27,9 +28,11 @@ const isolate = (text: string) => `\u2066${text}\u2069`;
 export function PortfolioSummaryCard({
   portfolio,
   returnPct,
+  pensionExposure,
 }: {
   portfolio: PortfolioBreakdown;
   returnPct?: number;
+  pensionExposure?: PortfolioLookThroughExposure | null;
 }) {
   const { t } = useTranslation();
   const currencySymbol = t("common.currencySymbol");
@@ -220,6 +223,71 @@ export function PortfolioSummaryCard({
           </p>
         )}
       </div>
+
+      {pensionExposure &&
+        pensionExposure.coveredBalanceIls > 0 &&
+        (pensionExposure.weightedStockPct !== null ||
+          pensionExposure.weightedForeignPct !== null ||
+          pensionExposure.weightedForeignCurrencyPct !== null) && (
+          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-xs font-semibold text-slate-800">
+                {t("pensionProducts.exposure.title")}
+              </h3>
+              <Link
+                to="/my-data/pension-savings#pension-deal-finder"
+                className="text-xs font-medium text-brand-700 hover:underline"
+              >
+                {t("pensionProducts.exposure.openLink")}
+              </Link>
+            </div>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
+              {pensionExposure.weightedStockPct !== null && (
+                <div>
+                  <dt className="text-slate-500">{t("pensionProducts.exposure.equity")}</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900" dir="ltr">
+                    {pensionExposure.weightedStockPct.toFixed(1)}%
+                  </dd>
+                </div>
+              )}
+              {pensionExposure.weightedForeignPct !== null && (
+                <div>
+                  <dt className="text-slate-500">{t("pensionProducts.exposure.foreign")}</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900" dir="ltr">
+                    {pensionExposure.weightedForeignPct.toFixed(1)}%
+                  </dd>
+                </div>
+              )}
+              {pensionExposure.weightedForeignCurrencyPct !== null && (
+                <div>
+                  <dt className="text-slate-500">{t("pensionProducts.exposure.fx")}</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900" dir="ltr">
+                    {pensionExposure.weightedForeignCurrencyPct.toFixed(1)}%
+                  </dd>
+                </div>
+              )}
+              {pensionExposure.weightedStdDevPct !== null && (
+                <div>
+                  <dt className="text-slate-500">{t("pensionProducts.exposure.volatility")}</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900" dir="ltr">
+                    {pensionExposure.weightedStdDevPct.toFixed(1)}%
+                  </dd>
+                </div>
+              )}
+            </dl>
+            <p className="mt-2 text-xs text-slate-500">
+              {t("pensionProducts.exposure.coverageNote", {
+                linked: isolate(String(pensionExposure.linkedAccountCount)),
+                total: isolate(String(pensionExposure.totalAccountCount)),
+                percent: isolate(
+                  pensionExposure.totalPensionBalanceIls > 0
+                    ? `${Math.round((pensionExposure.coveredBalanceIls / pensionExposure.totalPensionBalanceIls) * 100)}%`
+                    : "0%",
+                ),
+              })}
+            </p>
+          </div>
+        )}
     </section>
   );
 }

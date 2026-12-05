@@ -713,7 +713,14 @@
           "feeFromDepositPercent": "Fee from deposit",
           "profitSharingFeePercent": "Profit-sharing fee",
           "reportedYtdReturnPercent": "Reported return so far this year",
-          "hasStateYieldGuarantee": "Has state yield guarantee"
+          "hasStateYieldGuarantee": "Has state yield guarantee",
+          "pensionProductRef": "Linked CMA track (Gemel-Net / Pensia-Net / Bituach-Net)",
+          "feeDiscountEndDate": "Fee discount end date",
+          "feeDiscountEndDateHelper": "If your management fee discount expires on a set date, enter it here to get an alert before fees jump.",
+          "expectedAllInFeePercent": "Expected all-in annual cost",
+          "expectedAllInFeePercentHelper": "Combined annual cost reported by the fund (management fee plus direct investment expenses), shown for reference.",
+          "hasActiveLoan": "Active loan against this account",
+          "hasActiveLoanHelper": "An active pension loan blocks external transfers (ניוד) to another provider until the loan is repaid."
         },
         "options": {
           "owner": {
@@ -746,7 +753,8 @@
             "adif": "Adif",
             "meitav": "Meitav",
             "profitSharing1992": "Profit sharing (1992)",
-            "budgetary": "Budgetary"
+            "budgetary": "Budgetary",
+            "oldPensionFund": "Old pension fund (Vatika)"
           },
           "inheritableMode": {
             "auto": "Automatic (by product type)",
@@ -2115,6 +2123,10 @@
       "personalConflict": "The files disagree about this detail ({{field}}), so it was not suggested.",
       "manualLayerCalculation": "The report flags this account as requiring a manual tax-layer calculation (historical provident/policy rules). Check the pre-2008 and post-2008 balances against your fund statement.",
       "clientChoiceBalance": "Part of this balance is marked as subject to your choice between annuity and lump-sum withdrawal at retirement. You can choose how to take it in My Data or compare options in What-If.",
+      "trackNotFoundInCatalogue": "The track code in this report was not found in the bundled CMA catalogue (it may be closed, merged, or an employer-only track). You can link a track manually.",
+      "importedYtdMismatch": "Reported YTD return ({{reported}}%) differs from the CMA track's net YTD estimate ({{expected}}% over {{months}} months). Verify the linked track or fee.",
+      "importedCategoryMismatch": "The matched CMA track is classified as \"{{classification}}\", which differs from this account's product category. Please verify the match.",
+      "activeLoanDetected": "The report shows an active loan against this account. External transfers to another provider are blocked until the loan is repaid.",
       "controlWhat": {
         "products": "products",
         "providers": "providers"
@@ -2329,6 +2341,147 @@
       "keyExported": "Redaction key exported.",
       "leakError": "Export stopped: the pack still contained text from your data. Nothing was saved.",
       "error": "Couldn't build the verification pack."
+    }
+  },
+  "pensionProducts": {
+    "datasets": {
+      "gemelNet": "Gemel-Net",
+      "pensiaNet": "Pensia-Net",
+      "bituachNet": "Bituach-Net"
+    },
+    "picker": {
+      "unavailable": "CMA catalogue is unavailable right now.",
+      "linkedBadge": "Track #{{id}}",
+      "change": "Change",
+      "unlink": "Unlink",
+      "notFoundInCatalogue": "Linked track #{{id}} is no longer in the current CMA catalogue.",
+      "notLinked": "No CMA track linked yet.",
+      "linkButton": "Link CMA track",
+      "oldPensionDisabled": "Old (Vatika) pension funds are defined-benefit and do not appear in CMA track catalogues.",
+      "searchPlaceholder": "Search by track name, company, or track ID…",
+      "searchAll": "Search all catalogues",
+      "resultsLabel": "Matching CMA tracks",
+      "noResults": "No matching CMA tracks found.",
+      "avgFeeShort": "avg fee {{fee}}%",
+      "ret3yShort": "3Y {{value}}%/yr",
+      "aumShort": "AUM {{value}}M",
+      "restrictedBadge": "Restricted"
+    },
+    "benchmark": {
+      "title": "Published CMA track reference",
+      "asOf": "Data through {{month}}",
+      "ret3y": "3Y annualized",
+      "ret5y": "5Y annualized",
+      "sharpe": "Sharpe ratio",
+      "equityExposure": "Equity exposure",
+      "foreignExposure": "Foreign exposure",
+      "fxExposure": "FX exposure",
+      "actuarial": "Actuarial balance",
+      "publishedAvgFees": "Published track averages: {{acc}} accumulation · {{dep}} deposit",
+      "applyAvgFees": "Apply published average fees"
+    },
+    "switchability": {
+      "activeLoanShort": "Active loan",
+      "activeLoanBadge": "Active loan — external transfer blocked until repaid",
+      "tier": {
+        "locked": "Locked for external transfer — optimize inside current policy",
+        "amber": "Switch with caution — check underwriting & insurance cover first",
+        "green": "Eligible for external transfer or fee negotiation"
+      },
+      "short": {
+        "locked": "Keep policy",
+        "amber": "Check cover",
+        "green": "Switchable"
+      },
+      "reason": {
+        "payingAnnuity": "This account is already paying a lifetime annuity and cannot be moved.",
+        "oldPensionFund": "Old (Vatika) pension funds carry statutory defined-benefit rights that would be forfeited on exit.",
+        "guaranteedFactor": "This policy has a guaranteed annuity conversion factor — moving out permanently forfeits it. Focus on fee negotiation or internal track changes.",
+        "legacyPolicyModel": "This is a legacy policy model (yield-guaranteed, profit-sharing, or budgetary) whose historical rights cannot be replicated in a new plan.",
+        "financialSavingsTax": "Moving a financial savings policy between insurers triggers a 25% real capital-gains tax event (no tax-free transfer between insurers). Internal track switching stays tax-deferred.",
+        "activeInsuranceCover": "Active disability, survivors, or life insurance cover is attached. Moving providers requires fresh health underwriting and resets the 60-month pre-existing condition waiting period.",
+        "activePensionOrInsurance": "Active contributing pension or managers insurance policies carry underwriting and waiting-period considerations on external transfers. Confirm insurance terms before moving.",
+        "activeLoan": "An active loan against this account blocks external transfer until repaid, though internal track switching and fee negotiation may still be available.",
+        "clean": "No guaranteed factor, legacy policy lock, or active insurance cover detected. Both internal optimization and tax-free external transfer (ניוד) are generally possible."
+      }
+    },
+    "crossChecks": {
+      "title": "Portfolio cross-checks ({{count}})",
+      "feeAboveTrackAverage": "Your reported fees ({{userAcc}}% accum. / {{userDep}}% deposit) are above this track's published average ({{trackAcc}}% / {{trackDep}}%).",
+      "profitSharingFeeCaveat": "This appears to be a participating profit-sharing insurance policy (fixed fee + 15% of real profit). Bituach-Net's published average ({{publishedFee}}%) combines both components, so it cannot be compared directly to your fixed fee.",
+      "sameTrackFeeSpread": "You pay {{higherFee}}% accumulation fee in \"{{trackName}}\", while another of your accounts in the exact same track pays {{lowerFee}}%.",
+      "feeDiscountExpiring": "Management fee discount expires on {{date}} (in {{days}} days). Renegotiate before fees reset.",
+      "feeDiscountExpired": "Management fee discount expired on {{date}}. Check your latest statement to confirm current fees.",
+      "ytdReturnMismatch": "Reported YTD return ({{reported}}%) differs from this track's estimated net YTD ({{expected}}% over {{months}} months). Double-check the linked track or fee.",
+      "closedOrMissingTrack": "Linked track #{{trackId}} ({{dataset}}) was not found in the latest CMA catalogue. It may have closed or merged.",
+      "categoryMismatch": "Linked CMA track \"{{trackName}}\" is classified as \"{{classification}}\", which differs from this account's category.",
+      "actuarialDeficit": "This pension fund reported a negative actuarial balance ({{adjustment}}%), which slightly reduces member returns."
+    },
+    "dealFinder": {
+      "title": "Cross-Checks & Deal Finder",
+      "subtitle": "Benchmarked locally against official CMA data through {{month}}",
+      "minAumLabel": "Min track AUM:",
+      "minAumInputLabel": "Minimum peer track AUM in millions of NIS",
+      "accountsHeading": "Accounts overview",
+      "unlinkedHint": "{{count}} unlinked — link a CMA track to unlock peer comparison",
+      "feePair": "Your fee {{yours}}% vs track avg {{avg}}%",
+      "notLinkedRow": "Not linked to a CMA track yet",
+      "potentialGain": "Up to +{{amount}} at retirement",
+      "compareAction": "Compare",
+      "linkAction": "Link track"
+    },
+    "compare": {
+      "title": "Compare deals — {{account}}",
+      "unlinkedBody": "Link this account to its official CMA track first so we can benchmark fees, returns, and comparable peers.",
+      "linkNow": "Link CMA track",
+      "currentSnapshot": "Current track vs peers",
+      "yourAccFee": "Your accum. fee",
+      "trackAvgFee": "Track avg fee",
+      "peerMedianFee": "Peer median fee",
+      "sameProviderTitle": "Step 1 — Same-provider optimizations (zero transfer friction)",
+      "sameProviderSubtitle": "Negotiating fees or switching tracks inside your current provider preserves guaranteed factors, tax deferral, and insurance underwriting.",
+      "action": {
+        "matchOwnLowerFee": "Ask your provider to match your own lower fee ({{current}}% → {{target}}%)",
+        "negotiateToTrackAverage": "Negotiate accumulation fee toward the track average ({{current}}% → {{target}}%)"
+      },
+      "impactSummary": "Estimated impact: {{retirement}} at retirement ({{monthly}}/mo) · {{annual}}/yr today",
+      "sameProviderTracksTitle": "Comparable tracks at your current provider",
+      "externalTitle": "Step 2 — External market alternatives (comparable risk & category)",
+      "peerFilterSummary": "Showing top peers out of {{shown}} comparable tracks (min AUM ₪{{minAum}}M; {{excluded}} smaller tracks filtered out).",
+      "externalSuppressed": "External provider alternatives are hidden because moving this account externally risks losing protected policy rights or triggering capital-gains tax.",
+      "noExternalPeers": "No external peers matched the current AUM floor and comparability filters. Try lowering the minimum AUM filter.",
+      "disclaimer": "Published CMA fees are historical track averages — actual offered fees depend on negotiation or employer agreements. Historical returns do not guarantee future performance. This tool is informational only and is not licensed pension advice.",
+      "editAccount": "Edit account",
+      "colTrack": "Track / Company",
+      "colAvgFee": "Avg accum. fee",
+      "colDepFee": "Avg dep. fee",
+      "colAum": "AUM (₪)",
+      "colFeeImpact": "Fee delta at ret.",
+      "equityShort": "{{pct}}% equity"
+    },
+    "exposure": {
+      "title": "Pension look-through exposure (CMA)",
+      "openLink": "Review accounts",
+      "equity": "Equity",
+      "foreign": "Foreign",
+      "fx": "FX",
+      "volatility": "60m volatility",
+      "coverageNote": "Balance-weighted across {{linked}} of {{total}} pension accounts ({{percent}} of pension balance)."
+    },
+    "dashboardAlerts": {
+      "title": "Pension & fee checks",
+      "intro": "Items flagged when cross-checking your linked accounts against CMA data.",
+      "openLink": "Open Deal Finder",
+      "moreCount": "+{{count}} more items in Pension & Savings."
+    },
+    "settings": {
+      "title": "CMA pension products catalogue",
+      "generatedAt": "Snapshot built: {{date}}",
+      "datasetSummary": "{{count}} tracks · through {{month}}",
+      "attribution": "Source: Israel Capital Market, Insurance and Savings Authority (CMA) via data.gov.il (Gemel-Net, Pensia-Net, Bituach-Net). Loaded as a static local bundle — none of your personal or account data is sent anywhere.",
+      "loadDetails": "Check catalogue status",
+      "loading": "Loading CMA catalogue…",
+      "unavailable": "CMA catalogue could not be loaded."
     }
   }
 }

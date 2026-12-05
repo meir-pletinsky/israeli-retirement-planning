@@ -13,6 +13,7 @@ import {
   type ImportPlan,
   type ParsedReport,
 } from "../../domain/clearingHouseImport";
+import { usePensionProducts } from "../../pensionProducts";
 import type { AccountOwner } from "../../types";
 import { PERSON_PARAM, parsePerson } from "../MyData/activePerson";
 import { PasswordPrompt } from "./PasswordPrompt";
@@ -41,6 +42,7 @@ export function ClearingHouseImportPage() {
   // Set when the user starts from a person's tab, so the report goes to that person.
   const requestedOwner = parsePerson(searchParams.get("owner"));
   const { profile, updateProfile } = useProfile();
+  const { data: pensionProducts } = usePensionProducts();
   const [stage, setStage] = useState<Stage>({ name: "pick" });
   const [busy, setBusy] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -133,6 +135,7 @@ export function ClearingHouseImportPage() {
           parsed={stage.parsed}
           sample={stage.sample}
           initialOwner={requestedOwner}
+          pensionProducts={pensionProducts}
           onApply={apply}
           onStartOver={startOver}
         />

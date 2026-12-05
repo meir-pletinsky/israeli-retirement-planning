@@ -1,12 +1,25 @@
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CheckboxField } from "../../components/fields/CheckboxField";
 import { CollapsibleSection } from "../../components/CollapsibleSection";
 import { DateField } from "../../components/fields/DateField";
 import { NumberField } from "../../components/fields/NumberField";
+import { PensionTrackPicker } from "../../components/PensionTrackPicker";
 import { SelectField } from "../../components/fields/SelectField";
 import { TextField } from "../../components/fields/TextField";
 import { isFlexiblePayoutAccount, resolveAccountPayoutPlan } from "../../domain";
+import {
+  annualizedReturn,
+  exposurePercent,
+  formatYearMonth,
+  isOldPensionAccount,
+  resolveTrackByRef,
+  usesProfitSharingFeeModel,
+  type PensionProductsFile,
+  type PensiaNetTrack,
+  type ResolvedTrack,
+} from "../../pensionProducts";
 import { CONVERSION_FACTOR_MAX, CONVERSION_FACTOR_MIN, INHERITABLE_MODES, PAYOUT_MODES } from "../../types";
 import type {
   AccountOwner,
@@ -39,6 +52,7 @@ const LEGACY_POLICY_MODELS: LegacyPolicyModel[] = [
   "meitav",
   "profitSharing1992",
   "budgetary",
+  "oldPensionFund",
 ];
 const ACCOUNT_STATUSES: AccountStatus[] = [
   "activeContributing",
@@ -56,12 +70,15 @@ interface PensionAccountFormProps {
   onChange: (patch: Partial<PensionAccount>) => void;
   /** Lets the user say whose account it is; only meaningful for a married user. */
   showOwner?: boolean;
+  /** Cached CMA pension products catalogue for track linking & benchmarks. */
+  pensionProducts?: PensionProductsFile | null;
 }
 
 export function PensionAccountForm({
   account,
   onChange,
   showOwner = false,
+  pensionProducts = null,
 }: PensionAccountFormProps) {
   const { t } = useTranslation();
   const currency = t("common.currencySymbol");
@@ -76,6 +93,47 @@ export function PensionAccountForm({
   const isFlexible = isFlexiblePayoutAccount(account);
   const resolvedPayout = resolveAccountPayoutPlan(account);
   const isSavingsPolicy = account.productCategory === "financialSavingsPolicy";
+  const isOldPension = isOldPensionAccount(account);
+  const linkedTrack = useMemo(
+    () => (pensionProducts && account.pensionProductRef ? resolveTrackByRef(pensionProducts, account.pensionProductRef) : null),
+    [pensionProducts, account.pensionProductRef],
+  );
+  const profitSharingCaveat = linkedTrack ? usesProfitSharingFeeModel(account, linkedTrack) : false;
+
+  function handleTrackPick(resolved: ResolvedTrack | null) {
+    if (!resolved) {
+      onChange({ pensionProductRef: null });
+      return;
+    }
+    const patch: Partial<PensionAccount> = { pensionProductRef: resolved.ref };
+    if (!account.providerName.trim() && resolved.company?.name) {
+      patch.providerName = resolved.company.name;
+    }
+    if (!investmentAndFees.investmentTrackName.trim()) {
+      patch.investmentAndFees = {
+        ...investmentAndFees,
+        investmentTrackName: resolved.track.name,
+      };
+    }
+    onChange(patch);
+  }
+
+  function applyPublishedAverageFees() {
+    if (!linkedTrack) return;
+    onChange({
+      investmentAndFees: {
+        ...investmentAndFees,
+        feeFromAccumulationPercent:
+          linkedTrack.track.managementFee !== null
+            ? linkedTrack.track.managementFee
+            : investmentAndFees.feeFromAccumulationPercent,
+        feeFromDepositPercent:
+          linkedTrack.track.depositFee !== null
+            ? linkedTrack.track.depositFee
+            : investmentAndFees.feeFromDepositPercent,
+      },
+    });
+  }
   const providerSuggestions = t("myData.steps.pensionSavings.providerSuggestions", {
     returnObjects: true,
   }) as string[];
@@ -255,6 +313,15 @@ export function PensionAccountForm({
           }))}
         />
       )}
+      <div className="flex flex-col gap-1">
+        <CheckboxField
+          label={f("hasActiveLoan")}
+          importance="reference"
+          checked={account.hasActiveLoan}
+          onChange={(hasActiveLoan) => onChange({ hasActiveLoan })}
+        />
+        <p className="text-xs text-slate-500">{f("hasActiveLoanHelper")}</p>
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <DateField
           label={f("joinDate")}
@@ -552,6 +619,130 @@ export function PensionAccountForm({
       )}
 
       <CollapsibleSection title={f("sectionInvestmentAndFees")}>
+        {pensionProducts && (
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-medium text-slate-700">{f("pensionProductRef")}</span>
+            <PensionTrackPicker
+              data={pensionProducts}
+              value={account.pensionProductRef}
+              productCategory={account.productCategory}
+              disabledReason={isOldPension ? t("pensionProducts.picker.oldPensionDisabled") : null}
+              onChange={handleTrackPick}
+            />
+            {linkedTrack && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs text-slate-700">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">
+                    {t("pensionProducts.benchmark.title")}
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    {t("pensionProducts.benchmark.asOf", {
+                      month: formatYearMonth(linkedTrack.newestMonth),
+                    })}
+                  </span>
+                </div>
+
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+                  <div>
+                    <dt className="text-[11px] text-slate-500">{t("pensionProducts.benchmark.ret3y")}</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {annualizedReturn(linkedTrack.track.yield3Years, 3) !== null
+                        ? `${formatNumber(annualizedReturn(linkedTrack.track.yield3Years, 3)!, { maximumFractionDigits: 1 })}%`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-slate-500">{t("pensionProducts.benchmark.ret5y")}</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {annualizedReturn(linkedTrack.track.yield5Years, 5) !== null
+                        ? `${formatNumber(annualizedReturn(linkedTrack.track.yield5Years, 5)!, { maximumFractionDigits: 1 })}%`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-slate-500">{t("pensionProducts.benchmark.sharpe")}</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {linkedTrack.track.sharpeRatio !== null
+                        ? formatNumber(linkedTrack.track.sharpeRatio, { maximumFractionDigits: 2 })
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-slate-500">{t("pensionProducts.benchmark.equityExposure")}</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {exposurePercent(linkedTrack.track.stockExposure, linkedTrack.track.totalAssets) !== null
+                        ? `${Math.round(exposurePercent(linkedTrack.track.stockExposure, linkedTrack.track.totalAssets)!)}%`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-slate-500">{t("pensionProducts.benchmark.foreignExposure")}</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {exposurePercent(linkedTrack.track.foreignExposure, linkedTrack.track.totalAssets) !== null
+                        ? `${Math.round(exposurePercent(linkedTrack.track.foreignExposure, linkedTrack.track.totalAssets)!)}%`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-slate-500">{t("pensionProducts.benchmark.fxExposure")}</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {exposurePercent(linkedTrack.track.foreignCurrencyExposure, linkedTrack.track.totalAssets) !== null
+                        ? `${Math.round(exposurePercent(linkedTrack.track.foreignCurrencyExposure, linkedTrack.track.totalAssets)!)}%`
+                        : "—"}
+                    </dd>
+                  </div>
+                  {linkedTrack.dataset === "pensiaNet" &&
+                    (linkedTrack.track as PensiaNetTrack).actuarialAdjustment !== null && (
+                      <div>
+                        <dt className="text-[11px] text-slate-500">{t("pensionProducts.benchmark.actuarial")}</dt>
+                        <dd className="font-semibold text-slate-900">
+                          {formatNumber((linkedTrack.track as PensiaNetTrack).actuarialAdjustment!, {
+                            maximumFractionDigits: 2,
+                          })}
+                          %
+                        </dd>
+                      </div>
+                    )}
+                </dl>
+
+                {profitSharingCaveat ? (
+                  <p className="mt-2 rounded bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
+                    {t("pensionProducts.crossChecks.profitSharingFeeCaveat", {
+                      publishedFee:
+                        linkedTrack.track.managementFee !== null
+                          ? linkedTrack.track.managementFee.toFixed(2)
+                          : "—",
+                    })}
+                  </p>
+                ) : (
+                  (linkedTrack.track.managementFee !== null || linkedTrack.track.depositFee !== null) && (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2">
+                      <span>
+                        {t("pensionProducts.benchmark.publishedAvgFees", {
+                          acc:
+                            linkedTrack.track.managementFee !== null
+                              ? `${formatNumber(linkedTrack.track.managementFee, { maximumFractionDigits: 2 })}%`
+                              : "—",
+                          dep:
+                            linkedTrack.track.depositFee !== null
+                              ? `${formatNumber(linkedTrack.track.depositFee, { maximumFractionDigits: 2 })}%`
+                              : "—",
+                        })}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={applyPublishedAverageFees}
+                        className="rounded-md border border-brand-200 bg-white px-2.5 py-1 text-[11px] font-medium text-brand-700 hover:bg-brand-50"
+                      >
+                        {t("pensionProducts.benchmark.applyAvgFees")}
+                      </button>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <TextField
           label={f("investmentTrackName")}
           importance="reference"
@@ -593,6 +784,41 @@ export function PensionAccountForm({
           min={0}
           max={10}
         />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <DateField
+              label={f("feeDiscountEndDate")}
+              importance="reference"
+              value={investmentAndFees.feeDiscountEndDate}
+              onChange={(v) =>
+                onChange({
+                  investmentAndFees: {
+                    ...investmentAndFees,
+                    feeDiscountEndDate: v,
+                  },
+                })
+              }
+            />
+            <p className="text-xs text-slate-500">{f("feeDiscountEndDateHelper")}</p>
+          </div>
+          <NumberField
+            label={f("expectedAllInFeePercent")}
+            importance="reference"
+            helperText={f("expectedAllInFeePercentHelper")}
+            value={investmentAndFees.expectedAllInFeePercent}
+            onChange={(v) =>
+              onChange({
+                investmentAndFees: {
+                  ...investmentAndFees,
+                  expectedAllInFeePercent: v,
+                },
+              })
+            }
+            suffix="%"
+            min={0}
+            max={10}
+          />
+        </div>
         <NumberField
           label={f("profitSharingFeePercent")}
           importance="reference"

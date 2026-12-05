@@ -8,10 +8,13 @@ import { FormModal } from "../../components/FormModal";
 import { NumberField } from "../../components/fields/NumberField";
 import { TaxByAgeCard } from "../../components/TaxByAgeCard";
 import { aggregatePensionBalance, buildTaxByAge, isHouseholdActive } from "../../domain";
+import { DEFAULT_MIN_AUM_MILLIONS, usePensionProducts } from "../../pensionProducts";
 import { createEmptyPensionAccount, type PensionAccount } from "../../types";
 import { useActivePerson, type Person } from "./activePerson";
 import { CollapsibleFieldLegend } from "./FieldLegend";
 import { PensionAccountForm } from "./PensionAccountForm";
+import { PensionCompareModal } from "./PensionCompareModal";
+import { PensionDealFinderPanel } from "./PensionDealFinderPanel";
 import { PensionSummaryTable } from "./PensionSummaryTable";
 import { accountsOf, sumBalances, withoutAccount } from "./pensionPeople";
 import { PersonTabs, type PersonTab } from "./PersonTabs";
@@ -37,6 +40,13 @@ export function PensionSavingsStep() {
   const person: Person = showPeople ? selectedPerson : "self";
   const visibleAccounts = accountsOf(accounts, person);
   const taxByAge = useMemo(() => buildTaxByAge(profile, person), [profile, person]);
+  const { data: pensionProducts } = usePensionProducts();
+  const [minAumMillions, setMinAumMillions] = useState(DEFAULT_MIN_AUM_MILLIONS);
+  const [comparingAccountId, setComparingAccountId] = useState<string | null>(null);
+  const comparingAccount = useMemo(
+    () => (comparingAccountId ? (accounts.find((a) => a.id === comparingAccountId) ?? null) : null),
+    [accounts, comparingAccountId],
+  );
   const [editingAccount, setEditingAccount] = useState<PensionAccount | null>(
     null,
   );
@@ -92,6 +102,8 @@ export function PensionSavingsStep() {
         title={t(showPeople ? `${FIELDS}.accountsTitleFor.${person}` : `${FIELDS}.accountsTitle`)}
         accounts={visibleAccounts}
         reports={pensionSavings.reports}
+        pensionProducts={pensionProducts}
+        onCompare={(account) => setComparingAccountId(account.id)}
         onEdit={setEditingAccount}
         onRemove={(account) => setRemovingId(account.id)}
         toolbar={
@@ -132,6 +144,17 @@ export function PensionSavingsStep() {
           <p className="mt-3 text-xs text-slate-500">{t("clearingHouse.entryHint")}</p>
         )}
       </PensionSummaryTable>
+
+      <PensionDealFinderPanel
+        profile={profile}
+        accounts={visibleAccounts}
+        reports={pensionSavings.reports}
+        pensionProducts={pensionProducts}
+        minAumMillions={minAumMillions}
+        onChangeMinAum={setMinAumMillions}
+        onCompare={(account) => setComparingAccountId(account.id)}
+        onEdit={setEditingAccount}
+      />
 
       <TaxByAgeCard taxByAge={taxByAge} />
     </>
@@ -208,12 +231,23 @@ export function PensionSavingsStep() {
           <PensionAccountForm
             account={editingAccount}
             showOwner={showPeople}
+            pensionProducts={pensionProducts}
             onChange={(patch) =>
               setEditingAccount({ ...editingAccount, ...patch })
             }
           />
         )}
       </FormModal>
+
+      <PensionCompareModal
+        account={comparingAccount}
+        profile={profile}
+        pensionProducts={pensionProducts}
+        minAumMillions={minAumMillions}
+        onChangeMinAum={setMinAumMillions}
+        onEditAccount={setEditingAccount}
+        onClose={() => setComparingAccountId(null)}
+      />
 
       <ConfirmModal
         open={removingId !== null}
