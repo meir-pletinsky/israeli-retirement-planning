@@ -219,7 +219,8 @@ export type ProductCategory =
   | "providentFund"
   | "investmentProvidentFund"
   | "studyFund"
-  | "iraProvidentFund";
+  | "iraProvidentFund"
+  | "financialSavingsPolicy";
 
 export type LegacyPolicyModel =
   | "none"
@@ -334,6 +335,28 @@ export const EMPTY_INHERITABLE: InheritableSettings = {
   amount: null,
 };
 
+export const PAYOUT_MODES = ["default", "drawdown", "annuity", "partial"] as const;
+export type PayoutMode = (typeof PAYOUT_MODES)[number];
+
+/**
+ * How the user plans to take flexible capital in this account at retirement:
+ * - `default`: product's natural default (drawdown for flexible capital/investment provident funds,
+ *   annuity for mandatory pension layers).
+ * - `drawdown`: keep flexible capital in the drawdown pool (lump-sum / periodic withdrawal).
+ * - `annuity`: convert flexible capital into a life annuity from age 60 (or retirement if later).
+ * - `partial`: split flexible capital — `annuityPercent`% to life annuity, remainder to drawdown.
+ */
+export interface PayoutPlan {
+  mode: PayoutMode;
+  /** Whole percent (1–99) converted to life annuity when `mode === "partial"`; null otherwise. */
+  annuityPercent: number | null;
+}
+
+export const EMPTY_PAYOUT_PLAN: PayoutPlan = {
+  mode: "default",
+  annuityPercent: null,
+};
+
 export interface PensionAccount {
   id: string;
   /** Defaults to "self"; "spouse" accounts count only while the plan covers a spouse. */
@@ -349,11 +372,12 @@ export interface PensionAccount {
   legacyPolicyModel: LegacyPolicyModel | null;
   accountStatus: AccountStatus | null;
   /**
-   * Investment provident funds only: the user plans to move the balance at 60 into a paying fund
-   * and take it as a tax-free life annuity instead of a lump sum taxed on its real gain.
-   * Ignored for every other product category.
+   * Legacy toggle for investment provident funds: kept for backwards compatibility with saved
+   * profiles and synced with `payoutPlan`. Prefer `payoutPlan` for new code.
    */
   lifeAnnuityFrom60: boolean;
+  /** How flexible capital in this account is taken at retirement (drawdown, annuity, or split). */
+  payoutPlan: PayoutPlan;
   /** Estimated inheritance setting used in What-If projections. */
   inheritable: InheritableSettings;
   joinDate: string | null;
@@ -378,6 +402,7 @@ export function createEmptyPensionAccount(): PensionAccount {
     legacyPolicyModel: null,
     accountStatus: null,
     lifeAnnuityFrom60: false,
+    payoutPlan: { ...EMPTY_PAYOUT_PLAN },
     inheritable: { ...EMPTY_INHERITABLE },
     joinDate: null,
     liquidityDate: null,
@@ -947,6 +972,15 @@ function normalizeInheritable(value: Partial<InheritableSettings> | undefined): 
   return { mode, amount: amount !== null && amount >= 0 ? amount : null };
 }
 
+export function normalizePayoutPlan(value: Partial<PayoutPlan> | undefined): PayoutPlan {
+  const mode = oneOf(PAYOUT_MODES, value?.mode, "default");
+  if (mode !== "partial") return { mode, annuityPercent: null };
+  const raw = finiteOrNull(value?.annuityPercent);
+  if (raw === null) return { mode: "partial", annuityPercent: 50 };
+  const clamped = Math.round(Math.min(Math.max(raw, 1), 99));
+  return { mode: "partial", annuityPercent: clamped };
+}
+
 function isComparisonAges(value: unknown): value is [number, number, number] {
   return (
     Array.isArray(value) &&
@@ -1005,6 +1039,7 @@ export function normalizeProfile(parsed: Partial<ProfileData> | null | undefined
         fundId: account.fundId ?? "",
         reportId: typeof account.reportId === "string" ? account.reportId : null,
         lifeAnnuityFrom60: account.lifeAnnuityFrom60 === true,
+        payoutPlan: normalizePayoutPlan(account.payoutPlan),
         inheritable: normalizeInheritable(account.inheritable),
         insuranceCoverages: normalizeInsuranceCoverages(account.insuranceCoverages),
         investmentAndFees: {

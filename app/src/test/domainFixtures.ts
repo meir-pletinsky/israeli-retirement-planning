@@ -21,6 +21,7 @@ import type {
 import {
   EMPTY_ACCOUNT_CONTRIBUTIONS,
   EMPTY_INHERITABLE,
+  EMPTY_PAYOUT_PLAN,
   EMPTY_PROFILE,
   EMPTY_SPOUSE,
   createEmptyExpenseItem,
@@ -176,6 +177,7 @@ export function buildTestProfile(overrides: {
         legacyPolicyModel: null,
         accountStatus: null,
         lifeAnnuityFrom60: false,
+        payoutPlan: { ...EMPTY_PAYOUT_PLAN },
         joinDate: null,
         liquidityDate: null,
         totalAccumulatedBalance: balance,

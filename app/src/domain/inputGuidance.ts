@@ -1,6 +1,7 @@
 import type { PensionAccount, ProfileData, StockHolding } from "../types";
 import { contributionSalaryBase } from "./contributions";
 import { desiredRetirementMonthly } from "./expenses";
+import { evaluatePayoutEligibility, needsLegacyTaxBreakdown } from "./payoutEligibility";
 import {
   accountsInPlan,
   aggregateCurrentNetWorth,
@@ -25,6 +26,8 @@ export type DataGapId =
   | "accountType"
   | "accountStatus"
   | "annuityInputs"
+  | "tikun190MinimumPension"
+  | "legacyTaxBreakdown"
   | "salary"
   | "spouseSalary"
   | "contributionRates"
@@ -85,6 +88,17 @@ export function findDataGaps(profile: ProfileData): DataGap[] {
   add("accountType", "pension-savings", counted.filter((a) => a.productCategory === null).length);
   add("accountStatus", "pension-savings", counted.filter((a) => a.accountStatus === null).length);
   add("annuityInputs", "pension-savings", counted.filter(lacksAnnuityInputs).length);
+
+  const hasTikun190 = counted.some((a) => (a.balanceBreakdown.tikun190CapitalBalance ?? 0) > 0);
+  if (hasTikun190) {
+    const eligibility = evaluatePayoutEligibility(profile);
+    add(
+      "tikun190MinimumPension",
+      "pension-savings",
+      eligibility.members.filter((member) => member.tikun190Blocked).length,
+    );
+  }
+  add("legacyTaxBreakdown", "pension-savings", counted.filter(needsLegacyTaxBreakdown).length);
 
   const usesPersonalSalary = (account: PensionAccount) =>
     isContributing(account) && (account.contributions.monthlySalaryBase ?? 0) <= 0;

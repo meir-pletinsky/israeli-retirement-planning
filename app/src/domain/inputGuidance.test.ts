@@ -367,4 +367,70 @@ describe("findDataGaps", () => {
       expect(gapCount(profile)).toBeUndefined();
     });
   });
+
+  describe("Amendment 190 gate and legacy tax breakdown", () => {
+    const base = {
+      age: 58,
+      retirementAge: 62,
+      gender: "male" as const,
+      retirementMonthlyExpenses: 10_000,
+      investmentReturnPct: 4,
+      inflationPct: 4,
+    };
+
+    it("flags tikun190MinimumPension when Tikun 190 drawdown is planned below the ₪5,306 pension floor", () => {
+      const blocked = buildTestProfile({
+        ...base,
+        pensionBalances: [600_000, 200_000],
+        pensionAccountOverrides: [
+          { productCategory: "comprehensivePension", accountStatus: "paidUpFrozen", annuityParameters: WITH_FACTOR },
+          {
+            productCategory: "providentFund",
+            accountStatus: "paidUpFrozen",
+            balanceBreakdown: {
+              severanceBalance: null,
+              pre2008CapitalBalance: null,
+              post2008AnnuityBalance: null,
+              tikun190CapitalBalance: 200_000,
+            },
+          },
+        ],
+      });
+      expect(ids(blocked)).toContain("tikun190MinimumPension");
+
+      const cleared = buildTestProfile({
+        ...base,
+        pensionBalances: [1_200_000, 200_000],
+        pensionAccountOverrides: [
+          { productCategory: "comprehensivePension", accountStatus: "paidUpFrozen", annuityParameters: WITH_FACTOR },
+          {
+            productCategory: "providentFund",
+            accountStatus: "paidUpFrozen",
+            balanceBreakdown: {
+              severanceBalance: null,
+              pre2008CapitalBalance: null,
+              post2008AnnuityBalance: null,
+              tikun190CapitalBalance: 200_000,
+            },
+          },
+        ],
+      });
+      expect(ids(cleared)).not.toContain("tikun190MinimumPension");
+    });
+
+    it("flags legacyTaxBreakdown for pre-2008 provident/managers accounts missing tax layers", () => {
+      const profile = buildTestProfile({
+        ...base,
+        pensionBalances: [200_000, 150_000],
+        pensionAccountOverrides: [
+          { productCategory: "providentFund", accountStatus: "paidUpFrozen", joinDate: "2006-03-01" },
+          { productCategory: "providentFund", accountStatus: "paidUpFrozen", joinDate: "2012-03-01" },
+        ],
+      });
+      expect(findDataGaps(profile).find((g) => g.id === "legacyTaxBreakdown")).toMatchObject({
+        step: "pension-savings",
+        count: 1,
+      });
+    });
+  });
 });

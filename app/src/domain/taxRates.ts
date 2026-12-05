@@ -76,6 +76,14 @@ export const TAX_RATES = {
   capitalGainsRate: 0.25,
 
   /**
+   * Amendment 190 (Tikun 190): flat tax rate on the gain of a lump-sum withdrawal from age 60
+   * once the owner secures the minimum monthly life annuity (`minimumAnnuityMonthly`).
+   * Statutory law applies 15% to nominal gain; the real-terms engine applies this rate to real gain.
+   */
+  amendment190GainRate: 0.15,
+  minimumAnnuityMonthly: 5306,
+
+  /**
    * Section 102 (employer shares held by a trustee, capital-gains route): the
    * shares must stay with the trustee this many years from the grant. A sale
    * before that is a disqualifying disposal, taxed entirely as ordinary income.

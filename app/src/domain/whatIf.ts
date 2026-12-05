@@ -2,7 +2,10 @@ import {
   WITHDRAWAL_MIX_KEYS,
   type BridgeMode,
   type ExpensesData,
+  type PayoutPlan,
+  type PensionAccount,
   type PlanningHorizonAge,
+  type ProductCategory,
   type ProfileData,
   type WithdrawalMix,
   type WithdrawalMixKey,
@@ -31,7 +34,7 @@ import {
 } from "./profileBasics";
 import { estimateHouseholdRetirementIncome } from "./retirementIncome";
 import { roundToSum } from "./rounding";
-import { startsAnnuityByChoice } from "./sources";
+import { isFlexiblePayoutAccount, resolveAccountPayoutPlan, startsAnnuityByChoice } from "./sources";
 import { withPriceDrop } from "./stressTests";
 import { hasEmployerShares } from "./withdrawalStrategies";
 
@@ -68,6 +71,20 @@ export interface WhatIfValues {
   bridgeMode: BridgeMode;
   /** True when a year's employer-share sales are all made in one month, so the contribution ceiling counts once. */
   lumpSumSales: boolean;
+  /** Per-flexible-account annuity share (0 = full drawdown, 100 = full annuity, 1..99 = partial split). */
+  accountAnnuityPercents: Record<string, number>;
+}
+
+/** Metadata for a pension account whose payout choice (annuity vs. drawdown) can be toggled in What-If. */
+export interface FlexibleWhatIfAccount {
+  id: string;
+  owner: "self" | "spouse";
+  name: string;
+  productCategory: ProductCategory;
+  balance: number;
+  baselineAnnuityPct: number;
+  hasAnnuityInputs: boolean;
+  hasTikun190: boolean;
 }
 
 export type WhatIfOverrides = Partial<WhatIfValues>;
@@ -75,7 +92,7 @@ export type WhatIfOverrides = Partial<WhatIfValues>;
 /** The values that move along a slider. */
 export type WhatIfSliderKey = Exclude<
   keyof WhatIfValues,
-  "planningHorizonAge" | "withdrawalStrategy" | "withdrawalMix" | "bridgeMode" | "lumpSumSales"
+  "planningHorizonAge" | "withdrawalStrategy" | "withdrawalMix" | "bridgeMode" | "lumpSumSales" | "accountAnnuityPercents"
 >;
 
 export interface WhatIfRange {
@@ -99,13 +116,53 @@ export const PLAN_KEYS = [
   "withdrawalMix",
   "bridgeMode",
   "lumpSumSales",
+  "accountAnnuityPercents",
 ] as const satisfies readonly (keyof WhatIfValues)[];
 
-/** Whether `key` holds the same value in both sets; the mix is compared by its parts, not by identity. */
+function sameAccountAnnuityPercents(a: Record<string, number>, b: Record<string, number>): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((id) => a[id] === b[id]);
+}
+
+/** Whether `key` holds the same value in both sets; compound values are compared by their parts, not by identity. */
 export function sameWhatIfValue(key: keyof WhatIfValues, a: WhatIfValues, b: WhatIfValues): boolean {
-  return key === "withdrawalMix"
-    ? WITHDRAWAL_MIX_KEYS.every((mixKey) => a.withdrawalMix[mixKey] === b.withdrawalMix[mixKey])
-    : a[key] === b[key];
+  if (key === "withdrawalMix") {
+    return WITHDRAWAL_MIX_KEYS.every((mixKey) => a.withdrawalMix[mixKey] === b.withdrawalMix[mixKey]);
+  }
+  if (key === "accountAnnuityPercents") {
+    return sameAccountAnnuityPercents(a.accountAnnuityPercents, b.accountAnnuityPercents);
+  }
+  return a[key] === b[key];
+}
+
+/** Flexible pension accounts in the active household with positive balance or ongoing contributions. */
+export function flexibleAccountsInPlan(profile: ProfileData): FlexibleWhatIfAccount[] {
+  if (!Array.isArray(profile.pensionSavings?.accounts)) return [];
+  const list: FlexibleWhatIfAccount[] = [];
+  const collect = (accounts: PensionAccount[], owner: "self" | "spouse") => {
+    for (const account of accounts) {
+      if (!isFlexiblePayoutAccount(account) || account.productCategory === null) continue;
+      const balance = Math.max(account.totalAccumulatedBalance ?? 0, 0);
+      if (balance <= 0 && account.accountStatus !== "activeContributing") continue;
+      list.push({
+        id: account.id,
+        owner,
+        name: account.providerName.trim(),
+        productCategory: account.productCategory,
+        balance,
+        baselineAnnuityPct: Math.round(resolveAccountPayoutPlan(account).annuityShare * 100),
+        hasAnnuityInputs:
+          account.annuityParameters.conversionFactor !== null ||
+          account.annuityParameters.estimatedMonthlyAnnuity !== null,
+        hasTikun190: (account.balanceBreakdown.tikun190CapitalBalance ?? 0) > 0,
+      });
+    }
+  };
+  collect(ownAccounts(profile), "self");
+  if (isHouseholdActive(profile)) collect(spouseAccounts(profile), "spouse");
+  return list;
 }
 
 /**
@@ -217,12 +274,26 @@ export function baselineWhatIf(profile: ProfileData): WhatIfValues {
     withdrawalMix: profile.assumptions.withdrawalMix,
     bridgeMode: profile.assumptions.bridgeMode,
     lumpSumSales: profile.assumptions.lumpSumSales,
+    accountAnnuityPercents: Object.fromEntries(
+      flexibleAccountsInPlan(profile).map((account) => [account.id, account.baselineAnnuityPct]),
+    ),
   };
 }
 
 /** The baseline with the draft's overrides on top. */
 export function whatIfValues(profile: ProfileData, overrides: WhatIfOverrides): WhatIfValues {
-  return { ...baselineWhatIf(profile), ...overrides };
+  const base = baselineWhatIf(profile);
+  const accountAnnuityPercents = overrides.accountAnnuityPercents
+    ? Object.fromEntries(
+        Object.keys(base.accountAnnuityPercents).map((id) => [
+          id,
+          id in overrides.accountAnnuityPercents!
+            ? Math.min(Math.max(Math.round(overrides.accountAnnuityPercents![id]), 0), 100)
+            : base.accountAnnuityPercents[id],
+        ]),
+      )
+    : base.accountAnnuityPercents;
+  return { ...base, ...overrides, accountAnnuityPercents };
 }
 
 const roundTo = (value: number, digits = 4) => Number(value.toFixed(digits));
@@ -350,6 +421,37 @@ function withSpending(expenses: ExpensesData, target: number): ExpensesData {
   return { ...expenses, mode: "totals", retirementMonthly: target };
 }
 
+function applyAccountPayoutPercent(account: PensionAccount, percents: Record<string, number>): PensionAccount {
+  if (!(account.id in percents) || !isFlexiblePayoutAccount(account)) return account;
+  const pct = Math.min(Math.max(Math.round(percents[account.id]), 0), 100);
+  const currentPct = Math.round(resolveAccountPayoutPlan(account).annuityShare * 100);
+  if (pct === currentPct) return account;
+  const payoutPlan: PayoutPlan =
+    pct === 0
+      ? { mode: "drawdown", annuityPercent: null }
+      : pct === 100
+        ? { mode: "annuity", annuityPercent: null }
+        : { mode: "partial", annuityPercent: pct };
+  const lifeAnnuityFrom60 =
+    account.productCategory === "investmentProvidentFund" ? pct === 100 : account.lifeAnnuityFrom60;
+  return { ...account, payoutPlan, lifeAnnuityFrom60 };
+}
+
+function applyAccountPayouts(
+  accounts: PensionAccount[],
+  percents: Record<string, number>,
+  includeSpouse: boolean,
+): PensionAccount[] {
+  let changed = false;
+  const mapped = accounts.map((account) => {
+    if (account.owner === "spouse" && !includeSpouse) return account;
+    const next = applyAccountPayoutPercent(account, percents);
+    if (next !== account) changed = true;
+    return next;
+  });
+  return changed ? mapped : accounts;
+}
+
 /**
  * The saved profile with the draft laid over it. Returns the saved profile itself when the draft
  * changes nothing, so the baseline and an untouched draft are the same object.
@@ -368,6 +470,12 @@ export function applyWhatIf(profile: ProfileData, values: WhatIfValues): Profile
   // so it keeps following the retirement age.
   const savedStart = (chosen: number | null, retirementAge: number) =>
     chosen !== null && chosen > earliestPensionStartAge(retirementAge) ? chosen : null;
+  const updatedAccounts = applyAccountPayouts(
+    profile.pensionSavings.accounts,
+    values.accountAnnuityPercents,
+    couple,
+  );
+
   return {
     ...profile,
     personal: {
@@ -375,6 +483,10 @@ export function applyWhatIf(profile: ProfileData, values: WhatIfValues): Profile
       retirementAge: values.retirementAge,
       pensionStartAge: savedStart(values.pensionStartAge, values.retirementAge),
     },
+    pensionSavings:
+      updatedAccounts === profile.pensionSavings.accounts
+        ? profile.pensionSavings
+        : { ...profile.pensionSavings, accounts: updatedAccounts },
     spouse:
       couple && values.spouseRetirementAge !== null
         ? {
@@ -410,13 +522,14 @@ export function applyWhatIf(profile: ProfileData, values: WhatIfValues): Profile
 export function whatIfPlanPatch(
   profile: ProfileData,
   values: WhatIfValues,
-): Pick<ProfileData, "personal" | "spouse" | "assumptions" | "expenses"> {
+): Pick<ProfileData, "personal" | "spouse" | "assumptions" | "expenses" | "pensionSavings"> {
   const applied = applyWhatIf(profile, { ...values, sharesChangePct: 0, dollarChangePct: 0 });
   return {
     personal: applied.personal,
     spouse: applied.spouse,
     assumptions: applied.assumptions,
     expenses: applied.expenses,
+    pensionSavings: applied.pensionSavings,
   };
 }
 

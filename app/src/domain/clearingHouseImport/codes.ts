@@ -26,8 +26,9 @@ export function resolveProductCategory(
 ): CategoryResolution {
   switch (productType) {
     case 1:
-    case 5:
       return { category: "managersInsurance", confidence: "official" };
+    case 5:
+      return { category: "financialSavingsPolicy", confidence: "official" };
     case 3:
       return { category: "providentFund", confidence: "official" };
     case 4:
@@ -72,14 +73,14 @@ export function resolveStatus(code: number | null): StatusResolution {
   }
 }
 
-/** `SUG-POLISA` for insurance products; old pension funds carry no equivalent. */
+/** `SUG-POLISA` for savings-linked life insurance (managers' insurance); pure savings policies and old pensions carry no equivalent. */
 export function resolveLegacyPolicyModel(
   productType: number | null,
   policyType: number | null,
   isOldPension: boolean,
 ): LegacyPolicyModel | null {
   if (isOldPension) return null;
-  if (productType !== 1 && productType !== 5) return null;
+  if (productType !== 1) return null;
   if (policyType === 2) return "adif";
   return policyType === null ? null : "none";
 }
@@ -122,5 +123,27 @@ export const FEE_FROM_ACCUMULATION = 1;
 export const FEE_FROM_DEPOSIT = 2;
 export const TRACK_FOR_ACCUMULATION = 1;
 export const TRACK_FOR_DEPOSITS = 2;
+
+/** `KOD-SUG-ITRA` (in `PerutYitrot`) and `SUG-ITRA-LETKUFA` (in `PerutYitraLeTkufa`). */
+export const PAYOUT_KIND_CAPITAL = 1;
+export const PAYOUT_KIND_PAYING_ANNUITY = 2;
+export const PAYOUT_KIND_NON_PAYING_ANNUITY = 3;
+export const PAYOUT_KIND_CLIENT_CHOICE = 4;
+
+/** `KOD-TECHULAT-SHICHVA` period codes inside `PerutYitraLeTkufa` (CMA Holdings XSD v008/v009). */
+export const PRE_2008_LAYER_CODES = new Set([1, 2, 3, 4, 5, 6, 8, 11]);
+export const POST_2008_LAYER_CODES = new Set([7, 13, 14]);
+/** Period 12 covers 2006–2011 and spans the 2008 reform; disambiguated by `SUG-ITRA-LETKUFA`. */
+export const SPANNING_2008_LAYER_CODE = 12;
+export const SEVERANCE_LAYER_CODE = 9;
+/** Code 10: provider flagged that manual tax-layer calculation is required. */
+export const MANUAL_LAYER_CODE = 10;
+
+/** `TIKRAT-HAFKADA-MUTEVET` inside `PerutYitraLeTkufa`: 1 = up to cap (qualifying), 2 = above cap (recognized). */
+export const DEPOSIT_CAP_UP_TO = 1;
+export const DEPOSIT_CAP_ABOVE = 2;
+
+/** `TIKUN-190` on `HeshbonOPolisa`: 1 = yes, 2 = no. */
+export const TIKUN_190_YES = 1;
 
 export const SUPPORTED_SCHEMA_VERSION = 9;

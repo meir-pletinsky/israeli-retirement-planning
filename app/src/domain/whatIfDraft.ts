@@ -88,6 +88,7 @@ const OVERRIDE_KEYS: readonly (keyof WhatIfValues)[] = [
   "withdrawalMix",
   "bridgeMode",
   "lumpSumSales",
+  "accountAnnuityPercents",
 ];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -144,6 +145,14 @@ function buildDraft(saved: Record<string, unknown>, profile: ProfileData): WhatI
   const bridgeMode = stored.bridgeMode;
   if (BRIDGE_MODES.includes(bridgeMode as BridgeMode)) picked.bridgeMode = bridgeMode as BridgeMode;
   if (typeof stored.lumpSumSales === "boolean") picked.lumpSumSales = stored.lumpSumSales;
+  if (isRecord(stored.accountAnnuityPercents)) {
+    const merged: Record<string, number> = { ...base.accountAnnuityPercents };
+    for (const id of Object.keys(base.accountAnnuityPercents)) {
+      const value = stored.accountAnnuityPercents[id];
+      if (isNumber(value)) merged[id] = Math.min(Math.max(Math.round(value), 0), 100);
+    }
+    picked.accountAnnuityPercents = merged;
+  }
 
   const overrides: WhatIfOverrides = {};
   for (const key of OVERRIDE_KEYS) {

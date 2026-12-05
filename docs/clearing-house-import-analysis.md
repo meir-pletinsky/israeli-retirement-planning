@@ -352,8 +352,8 @@ to `Mutzar/NetuneiMutzar` unless stated.
 | `providerName` | `/Mimshak/YeshutYatzran/SHEM-YATZRAN` | text as-is |
 | `policyNumber` | `HeshbonOPolisa/MISPAR-POLISA-O-HESHBON` | reference only. **Privacy trap [V]:** for a new pension fund the "policy number" **is the holder's ID number** (found in the sample, and in the Excel column too). Original rule: if the value is 9 digits and passes the Israeli ID check digit, do not store or export it. **Decision changed (the user's request):** the number is stored anyway, on this device only, so the account can be matched against the user's annual statements; it is flagged (`policyNumberIsHolderId`), is not a distinctive matching key, and is redacted from the calculation verification pack. In the 8 sample files the flag caught exactly the one pension fund and none of the other 8 policy numbers |
 | `fundId` | no equivalent field **[?]** | closest is the investment-track code `KOD-MASLUL-HASHKAA` (a 30-digit code: 9-digit provider legal ID + zeros + product/track number; see the gov.il code table). Not secret. Treat as optional |
-| `productCategory` | `SUG-MUTZAR` (+ `SUG-KEREN-PENSIA`) | 2 + comprehensive -> `comprehensivePension`; 2 + general -> `generalPension`; 2 + basic **[I]** -> `generalPension`, flag for review; 1, 5 -> `managersInsurance`; 3 -> `providentFund`; 9 -> `investmentProvidentFund`; 4 -> `studyFund`; **6, 7, 8, 10: no retirement balance; skip** (offer "import as note" later) |
-| `legacyPolicyModel` | `SUG-POLISA` (insurance) | 2 -> `adif`; otherwise `none`; old-pension specifics are not in the file, so leave null and let the user choose |
+| `productCategory` | `SUG-MUTZAR` (+ `SUG-KEREN-PENSIA`) | 2 + comprehensive -> `comprehensivePension`; 2 + general -> `generalPension`; 2 + basic **[I]** -> `generalPension`, flag for review; 1 -> `managersInsurance`; 5 -> `financialSavingsPolicy` (Polisat Hisachon, pure financial savings policy — liquid at any age, 25% real capital-gains tax, no annuity route); 3 -> `providentFund`; 9 -> `investmentProvidentFund`; 4 -> `studyFund`; **6, 7, 8, 10: no retirement balance; skip** (offer "import as note" later) |
+| `legacyPolicyModel` | `SUG-POLISA` (insurance, `SUG-MUTZAR = 1` only) | 2 -> `adif`; otherwise `none`; old-pension specifics are not in the file, so leave null and let the user choose |
 | `accountStatus` | `STATUS-POLISA-O-CHESHBON` | 1 -> `activeContributing`; 2, 6, 7 -> `paidUpFrozen`; 3, 4, 10 -> skip the record with a warning; `payingAnnuity` is **never inferred** (no sample; **[?]**) |
 | `joinDate` | `TAARICH-HITZTARFUT-MUTZAR` | `yyyyMMdd` to ISO. A separate `TAARICH-HITZTARFUT-RISHON` (first joining the fund, can be earlier) also exists; the Excel shows both, labelled "first join date" and "program opening date". Use the product join date, keep the first-join date as informational |
 | `totalAccumulatedBalance` | sum of `PerutYitrot/TOTAL-CHISACHON-MTZBR` per policy | group by policy first, then sum all rows (deposit type x balance type) |
@@ -399,10 +399,10 @@ gets no rate, as before.
 | App field | Source | Rule |
 |---|---|---|
 | `balanceBreakdown.severanceBalance` | rows of deposit type 1 | sum |
-| `balanceBreakdown.pre2008CapitalBalance` | `PerutYitraLeTkufa` rows with `KOD-TECHULAT-SHICHVA` 1-6, 8, 11 | **[I]** proposal; the tax-layer codes are documented but the app's pre/post-2008 split is a product-specific interpretation; show as a suggestion on the review screen |
-| `balanceBreakdown.post2008AnnuityBalance` | tax layers 7, 12, 13 and balance kind 2/3 | **[I]** as above |
-| `balanceBreakdown.tikun190CapitalBalance` | `TIKUN-190` = 1 with the capital balance | **[I]**; confirm the exact semantics before relying on it |
-| code 10 ("manual calculation needed"), 14 | - | leave the breakdown null and warn |
+| `balanceBreakdown.pre2008CapitalBalance` | `PerutYitraLeTkufa` rows with `SUG-ITRA-LETKUFA = 1` (capital) or pre-2008 `KOD-TECHULAT-SHICHVA` (1-6, 8, 11) with non-annuity payout kind | implemented as `confirm` suggestion; skipped on study funds, investment provident funds, and financial savings policies |
+| `balanceBreakdown.post2008AnnuityBalance` | `PerutYitraLeTkufa` rows with `SUG-ITRA-LETKUFA = 2` (qualifying annuity) or post-2008 `KOD-TECHULAT-SHICHVA` (7, 12, 13) when not capital/recognized | implemented as `confirm` suggestion; enables factor-based annuity eligibility on provident/IRA funds |
+| `balanceBreakdown.tikun190CapitalBalance` | `PerutYitraLeTkufa` rows with `SUG-ITRA-LETKUFA = 3` (recognized annuity) or `TIKRAT-HAFKADA-MUTEVET = 2` (above preferred cap), or account-level `TIKUN-190 = 1` fallback when no layer rows exist | implemented as `confirm` suggestion; also suggests `annuityTaxType = "recognizedAnnuity"` when recognized layers cover the full non-severance balance |
+| code 10 ("manual calculation needed"), `KOD-SUG-ITRA = 4` (client choice) | `PerutYitraLeTkufa` / `PerutYitrot` | code 10 emits `manualLayerCalculation` warning; `KOD-SUG-ITRA = 4` emits `clientChoiceBalance` warning |
 
 ### 6.4 Annuity
 

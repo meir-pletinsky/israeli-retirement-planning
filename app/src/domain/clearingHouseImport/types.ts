@@ -1,5 +1,6 @@
 import type {
   AccountStatus,
+  AnnuityTaxType,
   Gender,
   LegacyPolicyModel,
   MaritalStatus,
@@ -34,6 +35,9 @@ export interface ImportedFieldValues {
   employeeRatePercent: number;
   employerRatePercent: number;
   severanceRatePercent: number;
+  pre2008CapitalBalance: number;
+  post2008AnnuityBalance: number;
+  tikun190CapitalBalance: number;
   severanceBalance: number;
   deathCoverageAmount: number;
   monthlyDisabilityAmount: number;
@@ -47,6 +51,7 @@ export interface ImportedFieldValues {
   hasGuaranteedFactor: boolean;
   conversionFactor: number;
   estimatedMonthlyAnnuity: number;
+  annuityTaxType: AnnuityTaxType;
 }
 
 export type AccountFieldKey = keyof ImportedFieldValues;
@@ -64,6 +69,9 @@ export const ACCOUNT_FIELD_KEYS: readonly AccountFieldKey[] = [
   "employeeRatePercent",
   "employerRatePercent",
   "severanceRatePercent",
+  "pre2008CapitalBalance",
+  "post2008AnnuityBalance",
+  "tikun190CapitalBalance",
   "severanceBalance",
   "deathCoverageAmount",
   "monthlyDisabilityAmount",
@@ -77,6 +85,7 @@ export const ACCOUNT_FIELD_KEYS: readonly AccountFieldKey[] = [
   "hasGuaranteedFactor",
   "conversionFactor",
   "estimatedMonthlyAnnuity",
+  "annuityTaxType",
 ];
 
 export type ImportedFields = { [K in AccountFieldKey]?: ImportedValue<ImportedFieldValues[K]> };
@@ -101,7 +110,9 @@ export type ImportWarningCode =
   | "controlCountMismatch"
   | "staleReport"
   | "newerSchemaVersion"
-  | "personalConflict";
+  | "personalConflict"
+  | "manualLayerCalculation"
+  | "clientChoiceBalance";
 
 export interface ImportWarning {
   code: ImportWarningCode;
@@ -131,6 +142,8 @@ export const WARNING_SEVERITY: Record<ImportWarningCode, "info" | "warning"> = {
   staleReport: "warning",
   newerSchemaVersion: "info",
   personalConflict: "warning",
+  manualLayerCalculation: "warning",
+  clientChoiceBalance: "info",
 };
 
 export type SkipReason = "noRetirementBalance" | "closedOrCancelled" | "noBalanceData";

@@ -3,15 +3,27 @@ import { isValidIsraeliId, sameIdNumber } from "./israeliId";
 import { addPerson, cleanFirstName, significantId } from "./reportPeople";
 import {
   DEATH_COVER_TYPES,
+  DEPOSIT_CAP_ABOVE,
+  DEPOSIT_CAP_UP_TO,
   DISABILITY_COVER_TYPES,
   EMPLOYEE_DEPOSIT_TYPES,
   EMPLOYER_DEPOSIT_TYPES,
   FEE_FROM_ACCUMULATION,
   FEE_FROM_DEPOSIT,
   INFORMATIONAL_DEPOSIT_TYPES,
+  MANUAL_LAYER_CODE,
   NON_ONGOING_DEPOSITORS,
+  PAYOUT_KIND_CAPITAL,
+  PAYOUT_KIND_CLIENT_CHOICE,
+  PAYOUT_KIND_NON_PAYING_ANNUITY,
+  PAYOUT_KIND_PAYING_ANNUITY,
+  POST_2008_LAYER_CODES,
+  PRE_2008_LAYER_CODES,
   SEVERANCE_DEPOSIT_TYPE,
+  SEVERANCE_LAYER_CODE,
+  SPANNING_2008_LAYER_CODE,
   SUPPORTED_SCHEMA_VERSION,
+  TIKUN_190_YES,
   TRACK_FOR_ACCUMULATION,
   TRACK_FOR_DEPOSITS,
   isNoBalanceProduct,
@@ -214,7 +226,7 @@ function mapPolicy(policy: XmlNode, context: PolicyContext, key: string, now: Da
     if (unlock) put(fields, "liquidityDate", unlock, "official", "MOED-NEZILUT-TAGMULIM");
   }
 
-  mapBalance(balanceBlocks, fields, warnings);
+  mapBalance(policy, balanceBlocks, category.category, fields, warnings);
   if (isActive) mapContributions(policy, usableSalary, fields, warnings);
   mapFees(policy, fields, warnings);
   mapTrack(policy, fields, warnings);
@@ -234,7 +246,7 @@ function mapPolicy(policy: XmlNode, context: PolicyContext, key: string, now: Da
       fields,
       warnings,
       projections: mapProjections(policy),
-      annuityBasis: annuityBasisFor(category.category, isOldPension),
+      annuityBasis: annuityBasisFor(category.category, isOldPension, (fields.post2008AnnuityBalance?.value ?? 0) > 0),
       display: { planName: textAt(policy, "SHEM-TOCHNIT"), employerName: context.employerName },
       valuationDate,
     },
@@ -262,7 +274,19 @@ function looksLikeHolderId(policyNumber: string, holderId: string | null): boole
   return holderId !== null && sameIdNumber(digits, holderId);
 }
 
-function mapBalance(blocks: XmlNode[], fields: ImportedFields, warnings: ImportWarning[]): void {
+const LAYER_EXEMPT_CATEGORIES: ReadonlySet<ProductCategory> = new Set([
+  "studyFund",
+  "investmentProvidentFund",
+  "financialSavingsPolicy",
+]);
+
+function mapBalance(
+  policy: XmlNode,
+  blocks: XmlNode[],
+  category: ProductCategory | null,
+  fields: ImportedFields,
+  warnings: ImportWarning[],
+): void {
   const rows = blocks.flatMap((block) => allAt(block, "PerutYitrot"));
   const total = sumNumbers(rows.map((row) => at(row, "TOTAL-CHISACHON-MTZBR")));
   if (total !== null) {
@@ -276,6 +300,99 @@ function mapBalance(blocks: XmlNode[], fields: ImportedFields, warnings: ImportW
   );
   if (severance !== null && severance > 0) {
     put(fields, "severanceBalance", round2(severance), "official", "TOTAL-CHISACHON-MTZBR");
+  }
+
+  if (category !== null && LAYER_EXEMPT_CATEGORIES.has(category)) return;
+
+  const isTikun190 = numberAt(policy, "TIKUN-190") === TIKUN_190_YES;
+  let hasClientChoice = rows.some(
+    (row) =>
+      numberAt(row, "KOD-SUG-ITRA") === PAYOUT_KIND_CLIENT_CHOICE &&
+      (numberAt(row, "TOTAL-CHISACHON-MTZBR") ?? 0) > 0,
+  );
+
+  const layerRows = blocks.flatMap((block) => allAt(block, "PerutYitraLeTkufa"));
+  let hasManualLayer = false;
+  let hasUpToCap = false;
+  let hasAboveCap = false;
+  let pre2008Capital = 0;
+  let post2008Annuity = 0;
+  let tikun190Capital = 0;
+
+  for (const row of layerRows) {
+    const layerCode = numberAt(row, "KOD-TECHULAT-SHICHVA");
+    const payoutKind = numberAt(row, "SUG-ITRA-LETKUFA");
+    const depositCap = numberAt(row, "TIKRAT-HAFKADA-MUTEVET");
+    const component = numberAt(row, "REKIV-ITRA-LETKUFA");
+    const amount = numberAt(row, "SACH-ITRA-LESHICHVA-BESHACH");
+
+    if (layerCode === MANUAL_LAYER_CODE) {
+      hasManualLayer = true;
+      continue;
+    }
+    if (amount === null || amount <= 0) continue;
+
+    if (payoutKind === PAYOUT_KIND_CLIENT_CHOICE) hasClientChoice = true;
+    if (depositCap === DEPOSIT_CAP_UP_TO) hasUpToCap = true;
+    if (depositCap === DEPOSIT_CAP_ABOVE) hasAboveCap = true;
+
+    // Severance is tracked separately in `severanceBalance`.
+    if (layerCode === SEVERANCE_LAYER_CODE || component === SEVERANCE_DEPOSIT_TYPE) continue;
+
+    const isCapitalOrChoice = payoutKind === PAYOUT_KIND_CAPITAL || payoutKind === PAYOUT_KIND_CLIENT_CHOICE;
+    const isAnnuity = payoutKind === PAYOUT_KIND_PAYING_ANNUITY || payoutKind === PAYOUT_KIND_NON_PAYING_ANNUITY;
+
+    if (isTikun190 && !(layerCode !== null && PRE_2008_LAYER_CODES.has(layerCode) && isCapitalOrChoice)) {
+      tikun190Capital += amount;
+    } else if (layerCode !== null && PRE_2008_LAYER_CODES.has(layerCode)) {
+      if (isCapitalOrChoice) pre2008Capital += amount;
+      else if (isAnnuity) post2008Annuity += amount;
+    } else if (layerCode !== null && POST_2008_LAYER_CODES.has(layerCode)) {
+      if (payoutKind === PAYOUT_KIND_CAPITAL && depositCap === DEPOSIT_CAP_ABOVE) {
+        tikun190Capital += amount;
+      } else if (isAnnuity || payoutKind === null) {
+        post2008Annuity += amount;
+      }
+    } else if (layerCode === SPANNING_2008_LAYER_CODE) {
+      if (isCapitalOrChoice) pre2008Capital += amount;
+      else if (isAnnuity) post2008Annuity += amount;
+    }
+  }
+
+  if (hasClientChoice) warnings.push({ code: "clientChoiceBalance" });
+
+  if (hasManualLayer) {
+    warnings.push({ code: "manualLayerCalculation" });
+  } else {
+    if (pre2008Capital > 0) {
+      put(fields, "pre2008CapitalBalance", round2(pre2008Capital), "uncertain", "PerutYitraLeTkufa");
+    }
+    if (post2008Annuity > 0) {
+      put(fields, "post2008AnnuityBalance", round2(post2008Annuity), "uncertain", "PerutYitraLeTkufa");
+    }
+  }
+
+  if (tikun190Capital > 0) {
+    put(
+      fields,
+      "tikun190CapitalBalance",
+      round2(tikun190Capital),
+      isTikun190 ? "derived" : "uncertain",
+      isTikun190 ? "TIKUN-190" : "PerutYitraLeTkufa",
+    );
+  } else if (isTikun190 && total !== null && total > 0) {
+    const nonSeverance = Math.max(0, total - (severance ?? 0));
+    if (nonSeverance > 0) {
+      put(fields, "tikun190CapitalBalance", round2(nonSeverance), "derived", "TIKUN-190");
+    }
+  }
+
+  if (isTikun190 && !hasUpToCap) {
+    put(fields, "annuityTaxType", "recognizedAnnuity", "derived", "TIKUN-190");
+  } else if (hasAboveCap && !hasUpToCap) {
+    put(fields, "annuityTaxType", "recognizedAnnuity", "derived", "TIKRAT-HAFKADA-MUTEVET");
+  } else if (hasUpToCap && !hasAboveCap) {
+    put(fields, "annuityTaxType", "qualifyingAnnuity", "derived", "TIKRAT-HAFKADA-MUTEVET");
   }
 }
 
@@ -563,13 +680,20 @@ function ratio(numerator: number | null, denominator: number | null): number | n
   return round2(numerator / denominator);
 }
 
-function annuityBasisFor(category: ProductCategory | null, isOldPension: boolean): AnnuityBasis | null {
+function annuityBasisFor(
+  category: ProductCategory | null,
+  isOldPension: boolean,
+  hasPost2008Annuity: boolean,
+): AnnuityBasis | null {
   switch (category) {
     case "comprehensivePension":
     case "generalPension":
       return isOldPension ? "pension" : "factor";
     case "managersInsurance":
       return "factor";
+    case "providentFund":
+    case "iraProvidentFund":
+      return hasPost2008Annuity ? "factor" : null;
     default:
       return null;
   }

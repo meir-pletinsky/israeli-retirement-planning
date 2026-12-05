@@ -15,8 +15,8 @@ export const TAX_BY_AGE_RULES = {
   /** General unlawful-withdrawal floor; historical and other exceptions must be checked separately. */
   unlawfulWithdrawalPercent: 35,
   /** Amendment 190: tax on the nominal gain of a lump sum taken from 60 once a minimum recognised annuity is secured (rule U, point 8). */
-  amendment190GainPercent: 15,
-  minimumAnnuityMonthly: 5306,
+  amendment190GainPercent: Math.round(TAX_RATES.amendment190GainRate * 10_000) / 100,
+  minimumAnnuityMonthly: TAX_RATES.minimumAnnuityMonthly,
   severanceExemptionPerServiceYear: 13750,
   studyFundEmployeeSalaryMonthly: 15712,
   studyFundEmployeeAnnualDeposits: 18854,
@@ -278,6 +278,18 @@ function investmentFundParts(): TaxPartRule[] {
   ];
 }
 
+/** A pure savings policy (`SUG-MUTZAR = 5`): liquid at any age with 25% real capital gains tax and no annuity option. */
+function financialSavingsPolicyParts(): TaxPartRule[] {
+  const lumpSum: TaxLine[] = [line({ kind: "flatGain", ratePercent: CAPITAL_GAINS_PERCENT, gain: "real" })];
+  return [
+    {
+      id: "wholeBalance",
+      breakdownFields: [],
+      options: [{ option: "lumpSum", cells: { before60: lumpSum, ...sameFrom60(lumpSum) } }],
+    },
+  ];
+}
+
 /** The rules of an account's parts, in display order; empty for a category with no rules (an unrecognised stored value). */
 export function taxPartRules(category: ProductCategory, context: TaxRuleContext): TaxPartRule[] {
   switch (category) {
@@ -292,6 +304,8 @@ export function taxPartRules(category: ProductCategory, context: TaxRuleContext)
       return studyFundParts();
     case "investmentProvidentFund":
       return investmentFundParts();
+    case "financialSavingsPolicy":
+      return financialSavingsPolicyParts();
     default:
       return [];
   }

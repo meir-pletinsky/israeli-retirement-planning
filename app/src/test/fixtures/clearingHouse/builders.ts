@@ -31,6 +31,14 @@ export interface BalanceRow {
   total: number | null;
 }
 
+export interface LayerRow {
+  period?: number | null;
+  depositCap?: number | null;
+  component?: number | null;
+  payoutKind?: number | null;
+  amount: number | null;
+}
+
 export interface FeeRow {
   basis: number | null;
   rate: number | null;
@@ -70,7 +78,9 @@ export interface PolicyOptions {
   joinDate?: string | null;
   valuation?: string | null;
   salary?: number | null;
+  tikun190?: number | null;
   balances?: BalanceRow[];
+  layers?: LayerRow[];
   unlockDates?: string[];
   deposits?: DepositRow[];
   feeRows?: FeeRow[];
@@ -97,7 +107,9 @@ export function policy(options: PolicyOptions = {}): XmlNode {
     joinDate = "20200115",
     valuation = "20260531",
     salary = 20000,
+    tikun190,
     balances = [{ deposit: 2, total: 100000 }],
+    layers = [],
     unlockDates = [],
     deposits = [],
     feeRows = [],
@@ -125,6 +137,16 @@ export function policy(options: PolicyOptions = {}): XmlNode {
               leaf("TOTAL-CHISACHON-MTZBR", row.total),
             ),
           ),
+          ...layers.map((row) =>
+            el(
+              "PerutYitraLeTkufa",
+              opt("KOD-TECHULAT-SHICHVA", row.period),
+              opt("TIKRAT-HAFKADA-MUTEVET", row.depositCap),
+              opt("REKIV-ITRA-LETKUFA", row.component ?? 2),
+              opt("SUG-ITRA-LETKUFA", row.payoutKind),
+              leaf("SACH-ITRA-LESHICHVA-BESHACH", row.amount),
+            ),
+          ),
           leaf("TAARICH-ERECH-TZVIROT", valuation),
           ...unlockDates.map((date) => el("NesilutTag", leaf("MOED-NEZILUT-TAGMULIM", date))),
         ),
@@ -140,6 +162,7 @@ export function policy(options: PolicyOptions = {}): XmlNode {
     opt("SHEM-TOCHNIT", plan),
     opt("TAARICH-HITZTARFUT-MUTZAR", joinDate),
     opt("TAARICH-NECHONUT", valuation),
+    opt("TIKUN-190", tikun190),
     el(
       "PirteiTaktziv",
       yitrot,

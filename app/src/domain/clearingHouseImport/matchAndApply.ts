@@ -39,6 +39,12 @@ export function readField(account: PensionAccount, key: AccountFieldKey): FieldV
       return account.contributions.employerRatePercent;
     case "severanceRatePercent":
       return account.contributions.severanceRatePercent;
+    case "pre2008CapitalBalance":
+      return account.balanceBreakdown.pre2008CapitalBalance;
+    case "post2008AnnuityBalance":
+      return account.balanceBreakdown.post2008AnnuityBalance;
+    case "tikun190CapitalBalance":
+      return account.balanceBreakdown.tikun190CapitalBalance;
     case "severanceBalance":
       return account.balanceBreakdown.severanceBalance;
     case "deathCoverageAmount":
@@ -66,6 +72,8 @@ export function readField(account: PensionAccount, key: AccountFieldKey): FieldV
       return account.annuityParameters.conversionFactor;
     case "estimatedMonthlyAnnuity":
       return account.annuityParameters.estimatedMonthlyAnnuity;
+    case "annuityTaxType":
+      return account.annuityParameters.annuityTaxType;
   }
 }
 
@@ -100,6 +108,12 @@ export function writeField<K extends AccountFieldKey>(
       return { ...account, contributions: { ...account.contributions, employerRatePercent: v as number } };
     case "severanceRatePercent":
       return { ...account, contributions: { ...account.contributions, severanceRatePercent: v as number } };
+    case "pre2008CapitalBalance":
+      return { ...account, balanceBreakdown: { ...account.balanceBreakdown, pre2008CapitalBalance: v as number } };
+    case "post2008AnnuityBalance":
+      return { ...account, balanceBreakdown: { ...account.balanceBreakdown, post2008AnnuityBalance: v as number } };
+    case "tikun190CapitalBalance":
+      return { ...account, balanceBreakdown: { ...account.balanceBreakdown, tikun190CapitalBalance: v as number } };
     case "severanceBalance":
       return { ...account, balanceBreakdown: { ...account.balanceBreakdown, severanceBalance: v as number } };
     case "deathCoverageAmount":
@@ -141,6 +155,11 @@ export function writeField<K extends AccountFieldKey>(
       return { ...account, annuityParameters: { ...account.annuityParameters, conversionFactor: v as number } };
     case "estimatedMonthlyAnnuity":
       return { ...account, annuityParameters: { ...account.annuityParameters, estimatedMonthlyAnnuity: v as number } };
+    case "annuityTaxType":
+      return {
+        ...account,
+        annuityParameters: { ...account.annuityParameters, annuityTaxType: v as PensionAccount["annuityParameters"]["annuityTaxType"] },
+      };
   }
 }
 

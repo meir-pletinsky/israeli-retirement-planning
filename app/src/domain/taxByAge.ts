@@ -66,7 +66,9 @@ function partsOfAccount(account: PensionAccount, rules: TaxPartRule[]): { rules:
 
 /** Paying accounts show only annuities, retaining known tax parts when the breakdown supports them. */
 function payingAnnuityRules(category: ProductCategory, rules: TaxPartRule[], fromBreakdown: boolean): TaxPartRule[] {
-  if (category === "studyFund" || category === "investmentProvidentFund") return rules;
+  if (category === "studyFund" || category === "investmentProvidentFund" || category === "financialSavingsPolicy") {
+    return rules;
+  }
   return (fromBreakdown ? rules : rules.slice(0, 1)).map((rule) => ({
     ...rule,
     options: rule.options.filter(({ option }) => option === "annuity"),

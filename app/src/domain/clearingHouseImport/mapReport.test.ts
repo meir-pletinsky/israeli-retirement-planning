@@ -116,7 +116,7 @@ describe("product category", () => {
     [2, 3, "generalPension", "official"],
     [2, 1, "generalPension", "uncertain"],
     [1, null, "managersInsurance", "official"],
-    [5, null, "managersInsurance", "official"],
+    [5, null, "financialSavingsPolicy", "official"],
     [3, null, "providentFund", "official"],
     [9, null, "investmentProvidentFund", "official"],
     [4, null, "studyFund", "official"],
@@ -148,10 +148,124 @@ describe("product category", () => {
     expect(WARNING_SEVERITY.oldPensionFund).toBe("info");
   });
 
-  it("maps a preferred (adif) insurance policy and leaves old pension funds without a model", () => {
+  it("maps a preferred (adif) insurance policy and leaves old pension funds and savings policies without a model", () => {
     expect(candidateOf(policy({ policyType: 2 }), { type: 1 }).fields.legacyPolicyModel?.value).toBe("adif");
     expect(candidateOf(policy({ policyType: 3 }), { type: 1 }).fields.legacyPolicyModel?.value).toBe("none");
     expect(candidateOf(policy({ policyType: 2, vatika: 1 }), { type: 2 }).fields.legacyPolicyModel).toBeUndefined();
+    expect(candidateOf(policy({ policyType: 2 }), { type: 5 }).fields.legacyPolicyModel).toBeUndefined();
+  });
+});
+
+describe("tax layers and Tikun 190", () => {
+  it("extracts pre-2008 capital, post-2008 annuity, and annuity tax type from PerutYitraLeTkufa", () => {
+    const candidate = candidateOf(
+      policy({
+        balances: [{ deposit: 2, kind: 1, total: 150000 }, { deposit: 2, kind: 3, total: 250000 }],
+        layers: [
+          { period: 3, depositCap: 1, payoutKind: 1, amount: 150000 },
+          { period: 7, depositCap: 1, payoutKind: 3, amount: 250000 },
+          { period: 9, component: 1, payoutKind: 3, amount: 50000 },
+        ],
+      }),
+      { type: 3 },
+    );
+    expect(candidate.fields.pre2008CapitalBalance).toMatchObject({ value: 150000, confidence: "uncertain" });
+    expect(candidate.fields.post2008AnnuityBalance).toMatchObject({ value: 250000, confidence: "uncertain" });
+    expect(candidate.fields.annuityTaxType).toMatchObject({ value: "qualifyingAnnuity", confidence: "derived" });
+    expect(candidate.annuityBasis).toBe("factor");
+  });
+
+  it("disambiguates the 2006–2011 spanning layer (code 12) by payout kind", () => {
+    const candidate = candidateOf(
+      policy({
+        layers: [
+          { period: 12, payoutKind: 1, amount: 40000 },
+          { period: 12, payoutKind: 3, amount: 60000 },
+        ],
+      }),
+      { type: 3 },
+    );
+    expect(candidate.fields.pre2008CapitalBalance?.value).toBe(40000);
+    expect(candidate.fields.post2008AnnuityBalance?.value).toBe(60000);
+  });
+
+  it("extracts Tikun 190 balance and recognized annuity tax type from TIKUN-190 flag", () => {
+    const candidate = candidateOf(
+      policy({
+        tikun190: 1,
+        balances: [{ deposit: 10, kind: 3, total: 300000 }],
+      }),
+      { type: 3 },
+    );
+    expect(candidate.fields.tikun190CapitalBalance).toMatchObject({ value: 300000, confidence: "derived" });
+    expect(candidate.fields.annuityTaxType).toMatchObject({ value: "recognizedAnnuity", confidence: "derived" });
+  });
+
+  it("derives recognizedAnnuity when all deposit layers are above the exempt deposit cap", () => {
+    const candidate = candidateOf(
+      policy({
+        layers: [{ period: 7, depositCap: 2, payoutKind: 2, amount: 180000 }],
+      }),
+      { type: 2, kerenType: 3 },
+    );
+    expect(candidate.fields.annuityTaxType).toMatchObject({ value: "recognizedAnnuity", confidence: "derived" });
+    expect(candidate.fields.post2008AnnuityBalance?.value).toBe(180000);
+  });
+
+  it("leaves annuityTaxType unset when both qualifying and recognized layers coexist", () => {
+    const candidate = candidateOf(
+      policy({
+        layers: [
+          { period: 7, depositCap: 1, payoutKind: 2, amount: 100000 },
+          { period: 7, depositCap: 2, payoutKind: 2, amount: 50000 },
+        ],
+      }),
+      { type: 2 },
+    );
+    expect(candidate.fields.annuityTaxType).toBeUndefined();
+  });
+
+  it("warns and skips uncertain pre/post layer import when provider flags manual layer calculation (code 10)", () => {
+    const candidate = candidateOf(
+      policy({
+        layers: [
+          { period: 10, payoutKind: 3, amount: 200000 },
+          { period: 7, payoutKind: 3, amount: 50000 },
+        ],
+      }),
+      { type: 3 },
+    );
+    expect(codes(candidate.warnings)).toContain("manualLayerCalculation");
+    expect(candidate.fields.pre2008CapitalBalance).toBeUndefined();
+    expect(candidate.fields.post2008AnnuityBalance).toBeUndefined();
+  });
+
+  it("flags pre-2000 client-choice balances (code 4) as informational", () => {
+    const candidate = candidateOf(
+      policy({
+        balances: [{ deposit: 2, kind: 4, total: 90000 }],
+        layers: [{ period: 1, payoutKind: 4, amount: 90000 }],
+      }),
+      { type: 3 },
+    );
+    expect(codes(candidate.warnings)).toContain("clientChoiceBalance");
+    expect(candidate.fields.pre2008CapitalBalance?.value).toBe(90000);
+  });
+
+  it("skips pension tax-layer breakdown for study funds, investment provident funds, and pure savings policies", () => {
+    for (const type of [4, 5, 9]) {
+      const candidate = candidateOf(
+        policy({
+          tikun190: 1,
+          layers: [{ period: 7, depositCap: 2, payoutKind: 3, amount: 100000 }],
+        }),
+        { type },
+      );
+      expect(candidate.fields.pre2008CapitalBalance).toBeUndefined();
+      expect(candidate.fields.post2008AnnuityBalance).toBeUndefined();
+      expect(candidate.fields.tikun190CapitalBalance).toBeUndefined();
+      expect(candidate.fields.annuityTaxType).toBeUndefined();
+    }
   });
 });
 

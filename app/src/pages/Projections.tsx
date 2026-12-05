@@ -23,6 +23,7 @@ import { IncomeSplitNote } from "../components/IncomeSplitNote";
 import { IrregularCostsCard } from "../components/IrregularCostsCard";
 import { LiquidityLadderCard } from "../components/LiquidityLadderCard";
 import { LongevityCard } from "../components/LongevityCard";
+import { PayoutEligibilityCard } from "../components/PayoutEligibilityCard";
 import { PlanBar } from "../components/PlanBar";
 import { ProjectionSectionGroup } from "../components/ProjectionSectionGroup";
 import { ProjectionsHeader } from "../components/ProjectionsHeader";
@@ -56,6 +57,7 @@ import {
   desiredRetirementMonthly,
   estimateIncomeBreakdown,
   estimateNetIncome,
+  evaluatePayoutEligibility,
   groupPathEvents,
   hasRetirementBudget,
   irregularCosts,
@@ -116,6 +118,15 @@ export function Projections() {
   const ladder = useMemo(() => buildLiquidityLadder(profile, scenario), [profile, scenario]);
   const leavingEarly = useMemo(() => buildLeavingEarlyCosts(profile, scenario), [profile, scenario]);
   const sourceCosts = useMemo(() => buildSourceCostTable(profile, scenario), [profile, scenario]);
+  const payoutEligibility = useMemo(() => evaluatePayoutEligibility(profile, scenario), [profile, scenario]);
+  const hasTikun190 = useMemo(() => {
+    const couple = isHouseholdActive(profile);
+    return profile.pensionSavings.accounts.some(
+      (account) =>
+        (account.owner !== "spouse" || couple) &&
+        (account.balanceBreakdown.tikun190CapitalBalance ?? 0) > 0,
+    );
+  }, [profile]);
   const stress = useMemo(() => buildStressTest(profile, scenario), [profile, scenario]);
   const longevity = useMemo(() => buildLongevityTest(profile, scenario), [profile, scenario]);
   const continuingMonthly = continuingPaymentsMonthly(incomeData);
@@ -337,6 +348,12 @@ export function Projections() {
         )}
 
         {hasNetIncome && bridgeWindow && <BridgeWindowCard bridge={bridgeWindow} scenarioTag={scenarioTag} />}
+
+        <PayoutEligibilityCard
+          eligibility={payoutEligibility}
+          hasTikun190={hasTikun190}
+          scenarioTag={scenarioTag}
+        />
 
         <SourceCostCard
           rows={sourceCosts}

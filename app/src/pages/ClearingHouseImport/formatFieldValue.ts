@@ -6,6 +6,9 @@ import { formatNumber } from "../../i18n/formatters";
 const MONEY_KEYS: ReadonlySet<AccountFieldKey> = new Set([
   "totalAccumulatedBalance",
   "monthlySalaryBase",
+  "pre2008CapitalBalance",
+  "post2008AnnuityBalance",
+  "tikun190CapitalBalance",
   "severanceBalance",
   "deathCoverageAmount",
   "monthlyDisabilityAmount",
@@ -28,6 +31,7 @@ const OPTION_KEYS: ReadonlySet<AccountFieldKey> = new Set([
   "productCategory",
   "accountStatus",
   "legacyPolicyModel",
+  "annuityTaxType",
 ]);
 
 const EMPTY = "\u2014";

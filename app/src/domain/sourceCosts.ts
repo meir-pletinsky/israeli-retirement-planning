@@ -63,7 +63,10 @@ function groupOf(source: RetirementSource): SourceCostGroup {
     case "studyFund":
       return "studyFund";
     case "providentFund":
-      return source.taxTreatment === "capitalGains" ? "investmentProvidentFund" : "providentFund";
+      return source.inheritable?.productCategory === "investmentProvidentFund" ||
+        (source.inheritable === undefined && source.taxTreatment === "capitalGains")
+        ? "investmentProvidentFund"
+        : "providentFund";
     case "otherInvestments":
       if (source.id === SECTION_102_SOURCE_ID) return "section102Shares";
       if (source.id === ORDINARY_STOCK_SOURCE_ID) return "ordinaryIncomeShares";
@@ -100,7 +103,8 @@ const weightedAverage = (items: { weight: number; value: number }[]): number => 
 /** The management fee of a group's accounts, weighted by value; null when no account states one. */
 function groupFeePercent(member: HouseholdMember, entries: GroupEntry[]): number | null {
   const fees = entries.flatMap(({ source }) => {
-    const account = member.profile.pensionSavings.accounts.find(({ id }) => id === source.id);
+    const baseAccountId = source.id.split(":")[0];
+    const account = member.profile.pensionSavings.accounts.find(({ id }) => id === baseAccountId);
     const fee = account?.investmentAndFees.feeFromAccumulationPercent ?? null;
     return fee === null ? [] : [{ weight: source.valueAtRetirement, value: fee }];
   });

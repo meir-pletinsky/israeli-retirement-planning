@@ -6,7 +6,8 @@ import { DateField } from "../../components/fields/DateField";
 import { NumberField } from "../../components/fields/NumberField";
 import { SelectField } from "../../components/fields/SelectField";
 import { TextField } from "../../components/fields/TextField";
-import { CONVERSION_FACTOR_MAX, CONVERSION_FACTOR_MIN, INHERITABLE_MODES } from "../../types";
+import { isFlexiblePayoutAccount, resolveAccountPayoutPlan } from "../../domain";
+import { CONVERSION_FACTOR_MAX, CONVERSION_FACTOR_MIN, INHERITABLE_MODES, PAYOUT_MODES } from "../../types";
 import type {
   AccountOwner,
   AccountStatus,
@@ -14,6 +15,7 @@ import type {
   GuaranteedPaymentMonths,
   InheritableMode,
   LegacyPolicyModel,
+  PayoutMode,
   PensionAccount,
   ProductCategory,
 } from "../../types";
@@ -29,6 +31,7 @@ const PRODUCT_CATEGORIES: ProductCategory[] = [
   "investmentProvidentFund",
   "studyFund",
   "iraProvidentFund",
+  "financialSavingsPolicy",
 ];
 const LEGACY_POLICY_MODELS: LegacyPolicyModel[] = [
   "none",
@@ -69,6 +72,10 @@ export function PensionAccountForm({
   const { balanceBreakdown, annuityParameters, insuranceCoverages, investmentAndFees, contributions } =
     account;
   const inheritable = account.inheritable ?? { mode: "auto" as InheritableMode, amount: null };
+  const payoutPlan = account.payoutPlan ?? { mode: "default" as PayoutMode, annuityPercent: null };
+  const isFlexible = isFlexiblePayoutAccount(account);
+  const resolvedPayout = resolveAccountPayoutPlan(account);
+  const isSavingsPolicy = account.productCategory === "financialSavingsPolicy";
   const providerSuggestions = t("myData.steps.pensionSavings.providerSuggestions", {
     returnObjects: true,
   }) as string[];
@@ -81,7 +88,7 @@ export function PensionAccountForm({
     (account.productCategory === "comprehensivePension" ||
       account.productCategory === "generalPension" ||
       account.productCategory === "managersInsurance" ||
-      (account.productCategory === "investmentProvidentFund" && account.lifeAnnuityFrom60));
+      resolvedPayout.annuityShare > 0);
   const hasGuaranteedMonths = (annuityParameters.guaranteedPaymentMonths ?? 0) > 0;
   const balance = account.totalAccumulatedBalance ?? 0;
 
@@ -171,34 +178,83 @@ export function PensionAccountForm({
           label: opt("accountStatus", v),
         }))}
       />
-      {account.productCategory === "investmentProvidentFund" && (
-        <div className="flex flex-col gap-1">
-          <CheckboxField
-            label={f("lifeAnnuityFrom60")}
+      {isFlexible && (
+        <div className="flex flex-col gap-2">
+          <SelectField
+            label={f("payoutMode")}
             importance="recommended"
-            checked={account.lifeAnnuityFrom60}
-            onChange={(lifeAnnuityFrom60) => onChange({ lifeAnnuityFrom60 })}
+            value={payoutPlan.mode}
+            onChange={(v) => {
+              const mode = v as PayoutMode;
+              const nextAnnuityPercent = mode === "partial" ? (payoutPlan.annuityPercent ?? 50) : null;
+              const patch: Partial<PensionAccount> = {
+                payoutPlan: { mode, annuityPercent: nextAnnuityPercent },
+              };
+              if (account.productCategory === "investmentProvidentFund") {
+                patch.lifeAnnuityFrom60 = mode === "annuity";
+              }
+              onChange(patch);
+            }}
+            options={PAYOUT_MODES.map((v) => ({
+              value: v,
+              label: opt("payoutMode", v),
+            }))}
           />
-          <p className="text-xs text-slate-500">{f("lifeAnnuityFrom60Helper")}</p>
-          {account.lifeAnnuityFrom60 && !hasAnnuityInput && (
+          <p className="text-xs text-slate-500">
+            {f(
+              account.productCategory === "investmentProvidentFund"
+                ? "payoutModeHelperGemel"
+                : "payoutModeHelperFlexible",
+            )}
+          </p>
+          {payoutPlan.mode === "partial" && (
+            <NumberField
+              label={f("payoutAnnuityPercent")}
+              helperText={
+                payoutPlan.annuityPercent !== null &&
+                payoutPlan.annuityPercent >= 1 &&
+                payoutPlan.annuityPercent <= 99
+                  ? t("myData.steps.pensionSavings.fields.payoutPartialSummary", {
+                      annuity: `\u2066${payoutPlan.annuityPercent}%\u2069`,
+                      drawdown: `\u2066${100 - payoutPlan.annuityPercent}%\u2069`,
+                    })
+                  : f("payoutAnnuityPercentHelper")
+              }
+              value={payoutPlan.annuityPercent}
+              min={1}
+              max={99}
+              onChange={(value) =>
+                onChange({
+                  payoutPlan: {
+                    mode: "partial",
+                    annuityPercent: value !== null ? Math.min(Math.max(Math.round(value), 1), 99) : null,
+                  },
+                })
+              }
+              suffix="%"
+            />
+          )}
+          {resolvedPayout.annuityShare > 0 && !hasAnnuityInput && (
             <p role="status" className="text-xs text-amber-800">
               {f("lifeAnnuityFrom60NeedsInput")}
             </p>
           )}
         </div>
       )}
-      <SelectField
-        label={f("legacyPolicyModel")}
-        importance="reference"
-        value={account.legacyPolicyModel}
-        onChange={(v) =>
-          onChange({ legacyPolicyModel: v as LegacyPolicyModel })
-        }
-        options={LEGACY_POLICY_MODELS.map((v) => ({
-          value: v,
-          label: opt("legacyPolicyModel", v),
-        }))}
-      />
+      {!isSavingsPolicy && (
+        <SelectField
+          label={f("legacyPolicyModel")}
+          importance="reference"
+          value={account.legacyPolicyModel}
+          onChange={(v) =>
+            onChange({ legacyPolicyModel: v as LegacyPolicyModel })
+          }
+          options={LEGACY_POLICY_MODELS.map((v) => ({
+            value: v,
+            label: opt("legacyPolicyModel", v),
+          }))}
+        />
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <DateField
           label={f("joinDate")}
@@ -258,48 +314,51 @@ export function PensionAccountForm({
         )}
       </div>
 
-      <CollapsibleSection title={f("sectionBalanceBreakdown")} importance="reference">
-        <NumberField
-          label={f("pre2008CapitalBalance")}
-          value={balanceBreakdown.pre2008CapitalBalance}
-          onChange={(v) =>
-            onChange({
-              balanceBreakdown: { ...balanceBreakdown, pre2008CapitalBalance: v },
-            })
-          }
-          suffix={currency}
-        />
-        <NumberField
-          label={f("post2008AnnuityBalance")}
-          value={balanceBreakdown.post2008AnnuityBalance}
-          onChange={(v) =>
-            onChange({
-              balanceBreakdown: { ...balanceBreakdown, post2008AnnuityBalance: v },
-            })
-          }
-          suffix={currency}
-        />
-        <NumberField
-          label={f("tikun190CapitalBalance")}
-          value={balanceBreakdown.tikun190CapitalBalance}
-          onChange={(v) =>
-            onChange({
-              balanceBreakdown: { ...balanceBreakdown, tikun190CapitalBalance: v },
-            })
-          }
-          suffix={currency}
-        />
-        <NumberField
-          label={f("severanceBalance")}
-          value={balanceBreakdown.severanceBalance}
-          onChange={(v) =>
-            onChange({
-              balanceBreakdown: { ...balanceBreakdown, severanceBalance: v },
-            })
-          }
-          suffix={currency}
-        />
-      </CollapsibleSection>
+      {!isSavingsPolicy && (
+        <CollapsibleSection title={f("sectionBalanceBreakdown")}>
+          <NumberField
+            label={f("pre2008CapitalBalance")}
+            value={balanceBreakdown.pre2008CapitalBalance}
+            onChange={(v) =>
+              onChange({
+                balanceBreakdown: { ...balanceBreakdown, pre2008CapitalBalance: v },
+              })
+            }
+            suffix={currency}
+          />
+          <NumberField
+            label={f("post2008AnnuityBalance")}
+            value={balanceBreakdown.post2008AnnuityBalance}
+            onChange={(v) =>
+              onChange({
+                balanceBreakdown: { ...balanceBreakdown, post2008AnnuityBalance: v },
+              })
+            }
+            suffix={currency}
+          />
+          <NumberField
+            label={f("tikun190CapitalBalance")}
+            value={balanceBreakdown.tikun190CapitalBalance}
+            onChange={(v) =>
+              onChange({
+                balanceBreakdown: { ...balanceBreakdown, tikun190CapitalBalance: v },
+              })
+            }
+            suffix={currency}
+          />
+          <NumberField
+            label={f("severanceBalance")}
+            importance="reference"
+            value={balanceBreakdown.severanceBalance}
+            onChange={(v) =>
+              onChange({
+                balanceBreakdown: { ...balanceBreakdown, severanceBalance: v },
+              })
+            }
+            suffix={currency}
+          />
+        </CollapsibleSection>
+      )}
 
       <CollapsibleSection title={f("sectionContributions")}>
         <p className="text-xs text-slate-500">
@@ -350,78 +409,80 @@ export function PensionAccountForm({
         />
       </CollapsibleSection>
 
-      <CollapsibleSection title={f("sectionAnnuityParameters")}>
-        <p className="text-xs text-slate-500">{f("annuityParametersHelper")}</p>
-        <CheckboxField
-          label={f("hasGuaranteedFactor")}
-          checked={annuityParameters.hasGuaranteedFactor}
-          onChange={(v) =>
-            onChange({
-              annuityParameters: { ...annuityParameters, hasGuaranteedFactor: v },
-            })
-          }
-        />
-        <NumberField
-          label={f("conversionFactor")}
-          value={annuityParameters.conversionFactor}
-          onChange={(v) =>
-            onChange({
-              annuityParameters: { ...annuityParameters, conversionFactor: v },
-            })
-          }
-          min={CONVERSION_FACTOR_MIN}
-          max={CONVERSION_FACTOR_MAX}
-        />
-        <NumberField
-          label={f("estimatedMonthlyAnnuity")}
-          value={annuityParameters.estimatedMonthlyAnnuity}
-          onChange={(v) =>
-            onChange({
-              annuityParameters: {
-                ...annuityParameters,
-                estimatedMonthlyAnnuity: v,
-              },
-            })
-          }
-          suffix={currency}
-        />
-        <SelectField
-          label={f("annuityTaxType")}
-          importance="reference"
-          value={annuityParameters.annuityTaxType}
-          onChange={(v) =>
-            onChange({
-              annuityParameters: {
-                ...annuityParameters,
-                annuityTaxType: v as AnnuityTaxType,
-              },
-            })
-          }
-          options={ANNUITY_TAX_TYPES.map((v) => ({
-            value: v,
-            label: opt("annuityTaxType", v),
-          }))}
-        />
-        <SelectField
-          label={f("guaranteedPaymentMonths")}
-          importance="reference"
-          value={annuityParameters.guaranteedPaymentMonths?.toString() ?? null}
-          onChange={(v) =>
-            onChange({
-              annuityParameters: {
-                ...annuityParameters,
-                guaranteedPaymentMonths: Number(v) as GuaranteedPaymentMonths,
-              },
-            })
-          }
-          options={GUARANTEED_MONTHS.map((v) => ({
-            value: v.toString(),
-            label: opt("guaranteedPaymentMonths", v),
-          }))}
-        />
-      </CollapsibleSection>
+      {!isSavingsPolicy && (
+        <CollapsibleSection title={f("sectionAnnuityParameters")}>
+          <p className="text-xs text-slate-500">{f("annuityParametersHelper")}</p>
+          <CheckboxField
+            label={f("hasGuaranteedFactor")}
+            checked={annuityParameters.hasGuaranteedFactor}
+            onChange={(v) =>
+              onChange({
+                annuityParameters: { ...annuityParameters, hasGuaranteedFactor: v },
+              })
+            }
+          />
+          <NumberField
+            label={f("conversionFactor")}
+            value={annuityParameters.conversionFactor}
+            onChange={(v) =>
+              onChange({
+                annuityParameters: { ...annuityParameters, conversionFactor: v },
+              })
+            }
+            min={CONVERSION_FACTOR_MIN}
+            max={CONVERSION_FACTOR_MAX}
+          />
+          <NumberField
+            label={f("estimatedMonthlyAnnuity")}
+            value={annuityParameters.estimatedMonthlyAnnuity}
+            onChange={(v) =>
+              onChange({
+                annuityParameters: {
+                  ...annuityParameters,
+                  estimatedMonthlyAnnuity: v,
+                },
+              })
+            }
+            suffix={currency}
+          />
+          <SelectField
+            label={f("annuityTaxType")}
+            value={annuityParameters.annuityTaxType}
+            onChange={(v) =>
+              onChange({
+                annuityParameters: {
+                  ...annuityParameters,
+                  annuityTaxType: v as AnnuityTaxType,
+                },
+              })
+            }
+            options={ANNUITY_TAX_TYPES.map((v) => ({
+              value: v,
+              label: opt("annuityTaxType", v),
+            }))}
+          />
+          <SelectField
+            label={f("guaranteedPaymentMonths")}
+            importance="reference"
+            value={annuityParameters.guaranteedPaymentMonths?.toString() ?? null}
+            onChange={(v) =>
+              onChange({
+                annuityParameters: {
+                  ...annuityParameters,
+                  guaranteedPaymentMonths: Number(v) as GuaranteedPaymentMonths,
+                },
+              })
+            }
+            options={GUARANTEED_MONTHS.map((v) => ({
+              value: v.toString(),
+              label: opt("guaranteedPaymentMonths", v),
+            }))}
+          />
+        </CollapsibleSection>
+      )}
 
-      <CollapsibleSection title={f("sectionInsuranceCoverages")}>
+      {!isSavingsPolicy && (
+        <CollapsibleSection title={f("sectionInsuranceCoverages")}>
         <NumberField
           label={f("deathCoverageAmount")}
           value={insuranceCoverages.deathCoverageAmount}
@@ -488,6 +549,7 @@ export function PensionAccountForm({
           suffix="%"
         />
       </CollapsibleSection>
+      )}
 
       <CollapsibleSection title={f("sectionInvestmentAndFees")}>
         <TextField

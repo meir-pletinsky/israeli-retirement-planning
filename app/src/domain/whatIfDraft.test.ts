@@ -104,6 +104,35 @@ describe("readWhatIfDraft", () => {
     expect(readWhatIfDraft(saved, single).overrides).toEqual({});
   });
 
+  it("sanitizes accountAnnuityPercents by clamping 0-100, dropping unknown IDs, and dropping baseline matches", () => {
+    const withFlex = buildTestProfile({
+      age: 55,
+      retirementAge: 62,
+      pensionBalances: [300_000],
+      pensionAccountOverrides: [{ id: "gemel-1", productCategory: "investmentProvidentFund" }],
+      retirementMonthlyExpenses: 9_000,
+    });
+    const read = readWhatIfDraft(
+      {
+        ...EMPTY_WHAT_IF_DRAFT,
+        overrides: {
+          accountAnnuityPercents: { "gemel-1": 140, "stale-id": 50 },
+        },
+      },
+      withFlex,
+    );
+    expect(read.overrides.accountAnnuityPercents).toEqual({ "gemel-1": 100 });
+
+    const matchingBaseline = readWhatIfDraft(
+      {
+        ...EMPTY_WHAT_IF_DRAFT,
+        overrides: { accountAnnuityPercents: { "gemel-1": 0 } },
+      },
+      withFlex,
+    );
+    expect(matchingBaseline.overrides.accountAnnuityPercents).toBeUndefined();
+  });
+
   it("gives an empty draft when there is no plan to lay it over or nothing readable", () => {
     expect(readWhatIfDraft({ ...EMPTY_WHAT_IF_DRAFT, overrides: { retirementAge: 62 } }, EMPTY_PROFILE)).toEqual(
       EMPTY_WHAT_IF_DRAFT,

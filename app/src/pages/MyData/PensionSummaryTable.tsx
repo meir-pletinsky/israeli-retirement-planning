@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { isFlexiblePayoutAccount, resolveAccountPayoutPlan } from "../../domain";
 import type { ImportedReport, PensionAccount } from "../../types";
 import { sumBalances } from "./pensionPeople";
 import { accountSourceLabel } from "./reportSource";
@@ -74,7 +75,24 @@ export function PensionSummaryTable({
       key: "category",
       header: t(`${FIELDS}.fields.productCategory`),
       primary: true,
-      cell: (account) => categoryLabel(account) ?? EMPTY_CELL,
+      cell: (account) => {
+        const label = categoryLabel(account);
+        if (!label) return EMPTY_CELL;
+        if (!isFlexiblePayoutAccount(account)) return label;
+        const pct = Math.round(resolveAccountPayoutPlan(account).annuityShare * 100);
+        const badge =
+          pct >= 100
+            ? t(`${FIELDS}.payoutBadge.annuity`)
+            : pct > 0
+              ? t(`${FIELDS}.payoutBadge.partial`, { annuity: `\u2066${pct}%\u2069` })
+              : t(`${FIELDS}.payoutBadge.drawdown`);
+        return (
+          <>
+            <span className="block">{label}</span>
+            <span className="chip mt-1 bg-brand-50 text-brand-700 ring-1 ring-brand-200">{badge}</span>
+          </>
+        );
+      },
     },
     {
       key: "status",

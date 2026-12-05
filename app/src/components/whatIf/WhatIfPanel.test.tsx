@@ -484,4 +484,67 @@ describe("WhatIfPanel", () => {
       screen.queryByRole("heading", { name: "Estimated inheritable pension savings" }),
     ).not.toBeInTheDocument();
   });
+
+  it("models per-account annuity vs drawdown choices with presets, live Tikun 190 gate status, and saves via Apply to my plan", async () => {
+    const user = userEvent.setup();
+    const factor200 = {
+      hasGuaranteedFactor: false,
+      conversionFactor: 200,
+      estimatedMonthlyAnnuity: null,
+      annuityTaxType: null,
+      guaranteedPaymentMonths: null,
+    };
+    await saveProfileToDb(
+      buildTestProfile({
+        age: 58,
+        retirementAge: 62,
+        pensionBalances: [600_000, 300_000, 250_000],
+        pensionAccountOverrides: [
+          { id: "fixed", providerName: "Harel", productCategory: "comprehensivePension", annuityParameters: factor200 },
+          {
+            id: "gemel",
+            providerName: "Meitav",
+            productCategory: "investmentProvidentFund",
+            annuityParameters: factor200,
+          },
+          {
+            id: "t190",
+            providerName: "Altshuler",
+            productCategory: "providentFund",
+            annuityParameters: factor200,
+            balanceBreakdown: {
+              severanceBalance: null,
+              pre2008CapitalBalance: null,
+              post2008AnnuityBalance: null,
+              tikun190CapitalBalance: 250_000,
+            },
+          },
+        ],
+        retirementMonthlyExpenses: 6_000,
+        investmentReturnPct: 4,
+        inflationPct: 4,
+      }),
+    );
+    await saveOnboardedToDb(true);
+    renderWithProviders(<WhatIfPanel bandLabels={bandLabels} />);
+
+    // Both flexible accounts and presets appear, and Tikun 190 gate flags the < ₪5,306/mo pension shortfall.
+    expect(await screen.findByText("Annuity vs. drawdown")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All annuity" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All drawdown" })).toBeInTheDocument();
+    expect(screen.getByText(/minimum pension required for Amendment 190 drawdown/)).toBeInTheDocument();
+
+    // Switching all flexible accounts to life annuity clears the Tikun 190 drawdown blocker and enables Apply.
+    await user.click(screen.getByRole("button", { name: "All annuity" }));
+    await waitFor(() => {
+      expect(screen.queryByText(/minimum pension required for Amendment 190 drawdown/)).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("button", { name: "Apply to my plan" }));
+    await waitFor(async () => {
+      const saved = (await loadProfileFromDb())!.pensionSavings.accounts;
+      expect(saved.find((a) => a.id === "gemel")?.payoutPlan.mode).toBe("annuity");
+      expect(saved.find((a) => a.id === "gemel")?.lifeAnnuityFrom60).toBe(true);
+      expect(saved.find((a) => a.id === "t190")?.payoutPlan.mode).toBe("annuity");
+    });
+  });
 });

@@ -1,10 +1,11 @@
-import type {
-  BankDepositRateType,
-  PensionAccount,
-  ProductCategory,
-  ProfileData,
-  StockHolding,
-  TaxTrack,
+import {
+  normalizePayoutPlan,
+  type BankDepositRateType,
+  type PensionAccount,
+  type ProductCategory,
+  type ProfileData,
+  type StockHolding,
+  type TaxTrack,
 } from "../types";
 import { ACCESS_RULES } from "./accessRules";
 import {
@@ -158,9 +159,16 @@ export const BANK_DEPOSITS_SOURCE_ID = "bank-deposits";
 export const SECTION_102_SOURCE_ID = "employer-stock-section-102";
 export const ORDINARY_STOCK_SOURCE_ID = "employer-stock-ordinary-income";
 
+const NON_ACCOUNT_SOURCE_IDS = new Set([
+  OTHER_INVESTMENTS_SOURCE_ID,
+  BANK_DEPOSITS_SOURCE_ID,
+  SECTION_102_SOURCE_ID,
+  ORDINARY_STOCK_SOURCE_ID,
+]);
+
 /** The trace scope a source's steps are recorded under: the account, or the investment bucket. */
 export function sourceTraceScope(source: Pick<RetirementSource, "id" | "kind">): string {
-  return source.kind === "otherInvestments" ? source.id : `account[${source.id}]`;
+  return NON_ACCOUNT_SOURCE_IDS.has(source.id) ? source.id : `account[${source.id}]`;
 }
 
 export function sourceKindForCategory(category: ProductCategory | null): SourceKind {
@@ -173,6 +181,8 @@ export function sourceKindForCategory(category: ProductCategory | null): SourceK
       return "managersInsurance";
     case "studyFund":
       return "studyFund";
+    case "financialSavingsPolicy":
+      return "otherInvestments";
     case "comprehensivePension":
     case "generalPension":
     default:
@@ -182,13 +192,15 @@ export function sourceKindForCategory(category: ProductCategory | null): SourceK
 }
 
 /**
- * Only the investment provident fund (gemel lehashkaa) and non-pension
- * investments are taxed as capital gains. Every other provident fund can be
- * drawn only as a pension, and uncategorized accounts are pension-like.
+ * Only the investment provident fund (gemel lehashkaa), pure savings policies,
+ * and non-pension investments are taxed as capital gains. Every other provident
+ * fund defaults to pension-like taxation unless its tax-layer breakdown says
+ * otherwise, and uncategorized accounts stay pension-like.
  */
 function taxTreatmentForCategory(category: ProductCategory | null): TaxTreatment {
   switch (category) {
     case "investmentProvidentFund":
+    case "financialSavingsPolicy":
       return "capitalGains";
     case "studyFund":
       return "exempt";
@@ -523,22 +535,126 @@ export function accountUnlockAge(account: PensionAccount, currentAge: number): n
         : currentAge + Math.max(yearsToLiquidity, 0);
     }
     case "investmentProvidentFund":
+    case "financialSavingsPolicy":
     default:
       return ACCESS_RULES.alwaysAccessibleAge;
   }
 }
 
-/**
- * An investment provident fund whose owner chose to take it as a life annuity from age 60 (rule U).
- * The choice is ignored for every other product category.
- */
-export function takesGemelAnnuity(account: PensionAccount): boolean {
-  return account.productCategory === "investmentProvidentFund" && account.lifeAnnuityFrom60 === true;
+/** Resolved payout intent for an account (or its flexible capital/Tikun-190 portion). */
+export interface ResolvedPayoutPlan {
+  mode: "drawdown" | "annuity" | "partial";
+  /** Fraction (`0`..`1`) of the flexible portion taken as a lifelong annuity. */
+  annuityShare: number;
+  /** Whether the user explicitly chose a payout mode (vs. product default). */
+  explicit: boolean;
 }
 
-/** Pension-like products convert into a monthly annuity, and so does an investment provident fund whose owner chose it. */
-function canAnnuitize(kind: SourceKind, gemelAnnuity: boolean): boolean {
-  return kind === "pensionFund" || kind === "managersInsurance" || gemelAnnuity;
+/**
+ * Whether an account gives the owner a genuine annuity-vs-drawdown choice:
+ * - Investment provident funds (gemel lehashkaa): always flexible.
+ * - Provident / IRA provident funds (not already paying): flexible unless 100% post-2008 annuity.
+ * - Managers' insurance (not already paying): flexible only when it holds pre-2008 capital or Tikun 190 funds.
+ * - Pension funds, study funds, pure savings policies, and uncategorized accounts: not flexible.
+ */
+export function isFlexiblePayoutAccount(account: PensionAccount): boolean {
+  if (account.accountStatus === "payingAnnuity") return false;
+  switch (account.productCategory) {
+    case "investmentProvidentFund":
+      return true;
+    case "providentFund":
+    case "iraProvidentFund": {
+      const pre2008 = Math.max(account.balanceBreakdown.pre2008CapitalBalance ?? 0, 0);
+      const tikun190 = Math.max(account.balanceBreakdown.tikun190CapitalBalance ?? 0, 0);
+      if (pre2008 > 0 || tikun190 > 0) return true;
+      const post2008 = Math.max(account.balanceBreakdown.post2008AnnuityBalance ?? 0, 0);
+      const severance = Math.max(account.balanceBreakdown.severanceBalance ?? 0, 0);
+      const nonSeverance = Math.max((account.totalAccumulatedBalance ?? 0) - severance, 0);
+      if (post2008 > 0 && nonSeverance > 0 && post2008 >= nonSeverance * 0.99) return false;
+      return true;
+    }
+    case "managersInsurance": {
+      const pre2008 = Math.max(account.balanceBreakdown.pre2008CapitalBalance ?? 0, 0);
+      const tikun190 = Math.max(account.balanceBreakdown.tikun190CapitalBalance ?? 0, 0);
+      return pre2008 > 0 || tikun190 > 0;
+    }
+    default:
+      return false;
+  }
+}
+
+/**
+ * Reconciles `account.payoutPlan` with legacy `lifeAnnuityFrom60` and product defaults.
+ * For flexible accounts this describes how the flexible portion is taken; for annuity-only
+ * accounts it resolves to `"annuity"`, and for drawdown-only accounts to `"drawdown"`.
+ */
+export function resolveAccountPayoutPlan(account: PensionAccount): ResolvedPayoutPlan {
+  const category = account.productCategory;
+  if (category === null || category === "studyFund" || category === "financialSavingsPolicy") {
+    return { mode: "drawdown", annuityShare: 0, explicit: false };
+  }
+  if (account.accountStatus === "payingAnnuity") {
+    return { mode: "annuity", annuityShare: 1, explicit: false };
+  }
+  const flexible = isFlexiblePayoutAccount(account);
+  if (!flexible) {
+    return { mode: "annuity", annuityShare: 1, explicit: false };
+  }
+  const plan = normalizePayoutPlan(account.payoutPlan);
+  if (plan.mode === "drawdown") return { mode: "drawdown", annuityShare: 0, explicit: true };
+  if (plan.mode === "annuity") return { mode: "annuity", annuityShare: 1, explicit: true };
+  if (plan.mode === "partial") {
+    const pct = Math.min(Math.max(plan.annuityPercent ?? 50, 1), 99);
+    return { mode: "partial", annuityShare: pct / 100, explicit: true };
+  }
+  // Legacy `lifeAnnuityFrom60` stays effective only on investment provident funds.
+  if (category === "investmentProvidentFund" && account.lifeAnnuityFrom60 === true) {
+    return { mode: "annuity", annuityShare: 1, explicit: true };
+  }
+  return { mode: "drawdown", annuityShare: 0, explicit: false };
+}
+
+/**
+ * An investment provident fund whose owner chose to take any share as a life annuity from age 60 (rule U).
+ * The legacy `lifeAnnuityFrom60` toggle is ignored for every other product category.
+ */
+export function takesGemelAnnuity(account: PensionAccount): boolean {
+  return account.productCategory === "investmentProvidentFund" && resolveAccountPayoutPlan(account).annuityShare > 0;
+}
+
+/**
+ * Whether any part of this account intends to convert into a lifelong annuity:
+ * - Pension funds: always.
+ * - Managers' insurance: whenever any non-capital portion exists or the flexible layer annuitizes.
+ * - Investment provident funds: when `payoutPlan` / `lifeAnnuityFrom60` selects an annuity share > 0.
+ * - Provident / IRA provident funds: when already paying, holding post-2008 annuity funds, or selecting an annuity share > 0.
+ */
+export function accountWantsAnnuity(account: PensionAccount): boolean {
+  switch (account.productCategory) {
+    case "comprehensivePension":
+    case "generalPension":
+      return true;
+    case "managersInsurance": {
+      if (account.accountStatus === "payingAnnuity") return true;
+      const balance = Math.max(account.totalAccumulatedBalance ?? 0, 0);
+      const pre2008 = Math.max(account.balanceBreakdown.pre2008CapitalBalance ?? 0, 0);
+      const tikun190 = Math.max(account.balanceBreakdown.tikun190CapitalBalance ?? 0, 0);
+      const allCapitalLayer = balance > 0 && pre2008 + tikun190 >= balance * 0.99;
+      if (allCapitalLayer) return resolveAccountPayoutPlan(account).annuityShare > 0;
+      return true;
+    }
+    case "investmentProvidentFund":
+      return resolveAccountPayoutPlan(account).annuityShare > 0;
+    case "providentFund":
+    case "iraProvidentFund":
+      return (
+        account.accountStatus === "payingAnnuity" ||
+        (account.balanceBreakdown.post2008AnnuityBalance ?? 0) > 0 ||
+        resolveAccountPayoutPlan(account).annuityShare > 0
+      );
+    default:
+      return false;
+  }
 }
 
 const GEMEL_ANNUITY_NOTE =
@@ -548,27 +664,31 @@ const GEMEL_ANNUITY_NOTE =
  * Whether the conversion factor entered for an account can be used. A pension fund's factor is the
  * fund's own and applies whether or not the statement calls it guaranteed; managers insurance may
  * use a different one at retirement, so its factor counts only when the user marks it guaranteed.
- * An investment provident fund has no factor of its own: the one entered is the paying fund's, so
- * it counts as soon as the user chose the annuity.
+ * Provident and investment provident funds have no factor of their own: the entered factor is the
+ * receiving paying fund's, so it counts whenever the account annuitizes.
  */
-function conversionFactorApplies(kind: SourceKind, hasGuaranteedFactor: boolean, gemelAnnuity: boolean): boolean {
-  return hasGuaranteedFactor || kind === "pensionFund" || gemelAnnuity;
+function conversionFactorApplies(
+  kind: SourceKind,
+  hasGuaranteedFactor: boolean,
+  providentOrGemelAnnuity: boolean,
+): boolean {
+  return hasGuaranteedFactor || kind === "pensionFund" || providentOrGemelAnnuity;
 }
 
 /**
- * Whether an account that could pay a lifelong annuity has neither a monthly estimate nor a usable
+ * Whether an account that intends to pay a lifelong annuity has neither a monthly estimate nor a usable
  * conversion factor, so the plan draws it down as capital instead. An account without a product
  * type is left out: the product-type gap asks for that first.
  */
 export function lacksAnnuityInputs(account: PensionAccount): boolean {
   if (account.productCategory === null) return false;
-  const gemelAnnuity = takesGemelAnnuity(account);
+  if (!accountWantsAnnuity(account)) return false;
   const kind = sourceKindForCategory(account.productCategory);
-  if (!canAnnuitize(kind, gemelAnnuity)) return false;
+  const providentOrGemel = kind === "providentFund";
   const { estimatedMonthlyAnnuity, hasGuaranteedFactor, conversionFactor } = account.annuityParameters;
   if (estimatedMonthlyAnnuity !== null && estimatedMonthlyAnnuity > 0) return false;
   return !(
-    conversionFactorApplies(kind, hasGuaranteedFactor, gemelAnnuity) &&
+    conversionFactorApplies(kind, hasGuaranteedFactor, providentOrGemel) &&
     conversionFactor !== null &&
     conversionFactor > 0
   );
@@ -586,26 +706,28 @@ interface AccountTraceRefs {
 /** Whether an account would pay a lifelong annuity that the owner can start later than the earliest age. */
 export function startsAnnuityByChoice(account: PensionAccount): boolean {
   if (account.productCategory === null || lacksAnnuityInputs(account)) return false;
-  const gemelAnnuity = takesGemelAnnuity(account);
-  if (!canAnnuitize(sourceKindForCategory(account.productCategory), gemelAnnuity)) return false;
-  return account.accountStatus !== "payingAnnuity" || gemelAnnuity;
+  if (!accountWantsAnnuity(account)) return false;
+  return account.accountStatus !== "payingAnnuity" || takesGemelAnnuity(account);
 }
 
 function buildAnnuity(
   account: PensionAccount,
   kind: SourceKind,
+  allowAnnuity: boolean,
   unlockAge: number,
   retirementAge: number,
   valueAtRetirement: number,
   rate: number,
   chosenStartAge: number | null,
   refs: AccountTraceRefs | null,
+  overrideScale = 1,
 ): SourceAnnuity | null {
   const gemelAnnuity = takesGemelAnnuity(account);
-  if (!canAnnuitize(kind, gemelAnnuity)) {
+  const providentOrGemel = kind === "providentFund";
+  if (!allowAnnuity) {
     recordStep("annuity", () => ({
       title: "Monthly annuity",
-      formula: "only pension funds and managers insurance convert into a monthly annuity",
+      formula: "only pension funds, managers insurance, and annuitized provident balances convert into a monthly annuity",
       inputs: { kind: input(kind, fromDerived("source kind from the product category")) },
       output: "none",
       note: "This kind of savings is drawn down as capital.",
@@ -647,7 +769,6 @@ function buildAnnuity(
             ACCESS_RULES.investmentGemelAnnuityAge,
             fromConst("ACCESS_RULES.investmentGemelAnnuityAge"),
           ),
-          lifeAnnuityFrom60: input(true, refs?.field("lifeAnnuityFrom60") ?? ""),
           ...pick.inputs,
         },
         output: startAge,
@@ -671,22 +792,27 @@ function buildAnnuity(
   const annuityNote = gemelAnnuity ? GEMEL_ANNUITY_NOTE : undefined;
 
   if (estimatedMonthlyAnnuity !== null && estimatedMonthlyAnnuity > 0) {
+    const scaledMonthly = estimatedMonthlyAnnuity * overrideScale;
+    const isScaled = Math.abs(overrideScale - 1) > 1e-9;
     recordStep("annuityMonthly", () => ({
       title: "Monthly annuity (the user's own estimate)",
-      formula: "the estimate entered for this account, used as is",
-      expr: "estimatedMonthlyAnnuity",
+      formula: isScaled
+        ? "the estimate entered for this account multiplied by the annuitized share"
+        : "the estimate entered for this account, used as is",
+      expr: isScaled ? "estimatedMonthlyAnnuity * share" : "estimatedMonthlyAnnuity",
       inputs: {
         estimatedMonthlyAnnuity: input(
           estimatedMonthlyAnnuity,
           refs?.field("annuityParameters.estimatedMonthlyAnnuity") ?? "",
         ),
+        ...(isScaled ? { share: input(overrideScale, fromDerived("annuitized share of the account")) } : {}),
       },
-      output: estimatedMonthlyAnnuity,
+      output: scaledMonthly,
       note: annuityNote,
     }));
-    return { monthly: estimatedMonthlyAnnuity, startAge, origin: "override" };
+    return { monthly: scaledMonthly, startAge, origin: "override" };
   }
-  const factorApplies = conversionFactorApplies(kind, hasGuaranteedFactor, gemelAnnuity);
+  const factorApplies = conversionFactorApplies(kind, hasGuaranteedFactor, providentOrGemel);
   if (factorApplies && conversionFactor !== null && conversionFactor > 0) {
     const balanceAtStart = valueAtRetirement * Math.pow(1 + rate, Math.max(startAge - retirementAge, 0));
     const balanceAtStartId = recordStep("annuityBalanceAtStart", () => ({
@@ -925,7 +1051,10 @@ export function resolveAccountInheritable(account: PensionAccount): SourceInheri
   if (mode === "auto" && account.legacyPolicyModel === "budgetary") {
     return { share: 0, guaranteedPaymentMonths: 0, productCategory };
   }
-  const guaranteedPaymentMonths = Math.max(account.annuityParameters.guaranteedPaymentMonths ?? 0, 0);
+  const guaranteedPaymentMonths =
+    productCategory === "financialSavingsPolicy"
+      ? 0
+      : Math.max(account.annuityParameters.guaranteedPaymentMonths ?? 0, 0);
   if (mode === "partial") {
     const balance = Math.max(account.totalAccumulatedBalance ?? 0, 0);
     const amount = Math.max(account.inheritable?.amount ?? 0, 0);
@@ -933,6 +1062,295 @@ export function resolveAccountInheritable(account: PensionAccount): SourceInheri
     return { share, guaranteedPaymentMonths, productCategory };
   }
   return { share: 1, guaranteedPaymentMonths, productCategory };
+}
+
+interface AccountSliceSpec {
+  suffix: string;
+  balance: number;
+  monthlyContribution: number;
+  valueAtRetirement: number;
+  unlockAge: number;
+  allowAnnuity: boolean;
+  drawdownTaxTreatment: TaxTreatment;
+  annuityTaxTreatment: TaxTreatment;
+  capitalGainsTaxRate: number;
+  /** Weight applied when apportioning `estimatedMonthlyAnnuity` across slices. */
+  overrideWeight: number;
+}
+
+function canBuildSliceAnnuity(account: PensionAccount, kind: SourceKind): boolean {
+  const { estimatedMonthlyAnnuity, hasGuaranteedFactor, conversionFactor } = account.annuityParameters;
+  if (estimatedMonthlyAnnuity !== null && estimatedMonthlyAnnuity > 0) return true;
+  return (
+    conversionFactorApplies(kind, hasGuaranteedFactor, kind === "providentFund") &&
+    conversionFactor !== null &&
+    conversionFactor > 0
+  );
+}
+
+/**
+ * Splits a pension/provident/managers-insurance account into layer and/or partial-payout slices
+ * whose `balance`, `monthlyContribution`, and `valueAtRetirement` add up to the account totals.
+ * Accounts with no tax-layer breakdown and no partial split yield a single slice (keeping `account.id`).
+ */
+function resolveAccountSlices(
+  account: PensionAccount,
+  kind: SourceKind,
+  balance: number,
+  monthlyContribution: number,
+  unlockAge: number,
+  growth: number,
+  futureValue: number,
+  valueAtRetirement: number,
+): AccountSliceSpec[] {
+  const category = account.productCategory;
+  const recognized = account.annuityParameters.annuityTaxType === "recognizedAnnuity";
+  const baseTax = taxTreatmentForCategory(category);
+  const resolved = resolveAccountPayoutPlan(account);
+  const hasAnnuityInputs = canBuildSliceAnnuity(account, kind);
+
+  const singleSlice = (
+    allowAnnuity: boolean,
+    drawdownTaxTreatment: TaxTreatment,
+    annuityTaxTreatment: TaxTreatment,
+    capitalGainsTaxRate: number = TAX_RATES.capitalGainsRate,
+  ): AccountSliceSpec[] => [
+    {
+      suffix: "",
+      balance,
+      monthlyContribution,
+      valueAtRetirement,
+      unlockAge,
+      allowAnnuity,
+      drawdownTaxTreatment,
+      annuityTaxTreatment,
+      capitalGainsTaxRate,
+      overrideWeight: 1,
+    },
+  ];
+
+  if (
+    category === null ||
+    category === "studyFund" ||
+    category === "financialSavingsPolicy" ||
+    category === "comprehensivePension" ||
+    category === "generalPension"
+  ) {
+    const allowAnnuity = category === "comprehensivePension" || category === "generalPension";
+    return singleSlice(allowAnnuity, baseTax, recognized ? "exempt" : "pension");
+  }
+
+  if (category === "investmentProvidentFund") {
+    const share = resolved.annuityShare;
+    if (share <= 0) return singleSlice(false, "capitalGains", "capitalGains");
+    if (share >= 1 || !hasAnnuityInputs) {
+      // Keep investment provident fund `taxTreatment: "capitalGains"`: its annuity is tax-free
+      // in `memberTax.ts`, and if annuity inputs are missing it falls back to 25% CG drawdown.
+      return singleSlice(true, "capitalGains", "capitalGains");
+    }
+    const drawShare = 1 - share;
+    return [
+      {
+        suffix: "annuity",
+        balance: balance * share,
+        monthlyContribution: monthlyContribution * share,
+        valueAtRetirement: valueAtRetirement * share,
+        unlockAge,
+        allowAnnuity: true,
+        drawdownTaxTreatment: "capitalGains",
+        annuityTaxTreatment: "capitalGains",
+        capitalGainsTaxRate: TAX_RATES.capitalGainsRate,
+        overrideWeight: share,
+      },
+      {
+        suffix: "drawdown",
+        balance: balance * drawShare,
+        monthlyContribution: monthlyContribution * drawShare,
+        valueAtRetirement: valueAtRetirement * drawShare,
+        unlockAge,
+        allowAnnuity: false,
+        drawdownTaxTreatment: "capitalGains",
+        annuityTaxTreatment: "capitalGains",
+        capitalGainsTaxRate: TAX_RATES.capitalGainsRate,
+        overrideWeight: 0,
+      },
+    ];
+  }
+
+  // Provident fund, IRA provident fund, or managers' insurance.
+  const pre2008Raw = Math.max(account.balanceBreakdown.pre2008CapitalBalance ?? 0, 0);
+  const post2008Raw = Math.max(account.balanceBreakdown.post2008AnnuityBalance ?? 0, 0);
+  const tikun190Raw = Math.max(account.balanceBreakdown.tikun190CapitalBalance ?? 0, 0);
+  const hasExplicitLayers = pre2008Raw > 0 || post2008Raw > 0 || tikun190Raw > 0;
+  const standardAnnuityTax: TaxTreatment = recognized ? "exempt" : "pension";
+
+  if (!hasExplicitLayers) {
+    if (category === "managersInsurance" || account.accountStatus === "payingAnnuity") {
+      return singleSlice(true, "pension", standardAnnuityTax);
+    }
+    const share = resolved.annuityShare;
+    if (share <= 0) return singleSlice(false, "pension", standardAnnuityTax);
+    if (share >= 1 || !hasAnnuityInputs) return singleSlice(true, "pension", standardAnnuityTax);
+    const drawShare = 1 - share;
+    return [
+      {
+        suffix: "annuity",
+        balance: balance * share,
+        monthlyContribution: monthlyContribution * share,
+        valueAtRetirement: valueAtRetirement * share,
+        unlockAge,
+        allowAnnuity: true,
+        drawdownTaxTreatment: "pension",
+        annuityTaxTreatment: standardAnnuityTax,
+        capitalGainsTaxRate: TAX_RATES.capitalGainsRate,
+        overrideWeight: share,
+      },
+      {
+        suffix: "drawdown",
+        balance: balance * drawShare,
+        monthlyContribution: monthlyContribution * drawShare,
+        valueAtRetirement: valueAtRetirement * drawShare,
+        unlockAge,
+        allowAnnuity: false,
+        drawdownTaxTreatment: "pension",
+        annuityTaxTreatment: standardAnnuityTax,
+        capitalGainsTaxRate: TAX_RATES.capitalGainsRate,
+        overrideWeight: 0,
+      },
+    ];
+  }
+
+  // Normalize entered layer balances so they never exceed today's balance.
+  const layerSum = pre2008Raw + post2008Raw + tikun190Raw;
+  const scale = balance > 0 && layerSum > balance ? balance / layerSum : balance > 0 ? 1 : 0;
+  let pre2008Bal = pre2008Raw * scale;
+  let post2008Bal = post2008Raw * scale;
+  let tikun190Bal = tikun190Raw * scale;
+  let defaultBal = 0;
+
+  const remainder = Math.max(balance - (pre2008Bal + post2008Bal + tikun190Bal), 0);
+  if (remainder > 0) {
+    if (category === "managersInsurance" || post2008Raw > 0) post2008Bal += remainder;
+    else defaultBal += remainder;
+  }
+
+  // Ongoing deposits made today are post-2008, except on a pure Tikun 190 deposit account.
+  let post2008Contrib = 0;
+  let post2008Fv = 0;
+  let tikun190Contrib = 0;
+  let tikun190Fv = 0;
+  if (futureValue > 0 || monthlyContribution > 0) {
+    const pureTikun190 =
+      category !== "managersInsurance" && tikun190Raw > 0 && pre2008Raw === 0 && post2008Raw === 0 && defaultBal === 0;
+    if (pureTikun190) {
+      tikun190Contrib = monthlyContribution;
+      tikun190Fv = futureValue;
+    } else {
+      post2008Contrib = monthlyContribution;
+      post2008Fv = futureValue;
+    }
+  }
+
+  const slices: AccountSliceSpec[] = [];
+  const flexShare = account.accountStatus === "payingAnnuity" ? 1 : resolved.annuityShare;
+
+  const pushFlexibleLayer = (
+    baseSuffix: string,
+    layerBal: number,
+    layerContrib: number,
+    layerFv: number,
+    drawdownTax: TaxTreatment,
+    annuityTax: TaxTreatment,
+    cgRate: number,
+  ) => {
+    const layerValue = layerBal * growth + layerFv;
+    if (layerBal <= 0 && layerValue <= 0 && layerContrib <= 0) return;
+    if (flexShare <= 0) {
+      slices.push({
+        suffix: baseSuffix,
+        balance: layerBal,
+        monthlyContribution: layerContrib,
+        valueAtRetirement: layerValue,
+        unlockAge,
+        allowAnnuity: false,
+        drawdownTaxTreatment: drawdownTax,
+        annuityTaxTreatment: annuityTax,
+        capitalGainsTaxRate: cgRate,
+        overrideWeight: 0,
+      });
+    } else if (flexShare >= 1 || !hasAnnuityInputs) {
+      slices.push({
+        suffix: baseSuffix,
+        balance: layerBal,
+        monthlyContribution: layerContrib,
+        valueAtRetirement: layerValue,
+        unlockAge,
+        allowAnnuity: true,
+        drawdownTaxTreatment: drawdownTax,
+        annuityTaxTreatment: annuityTax,
+        capitalGainsTaxRate: cgRate,
+        overrideWeight: flexShare,
+      });
+    } else {
+      const drawShare = 1 - flexShare;
+      slices.push({
+        suffix: `${baseSuffix}-annuity`,
+        balance: layerBal * flexShare,
+        monthlyContribution: layerContrib * flexShare,
+        valueAtRetirement: layerValue * flexShare,
+        unlockAge,
+        allowAnnuity: true,
+        drawdownTaxTreatment: drawdownTax,
+        annuityTaxTreatment: annuityTax,
+        capitalGainsTaxRate: cgRate,
+        overrideWeight: flexShare,
+      });
+      slices.push({
+        suffix: `${baseSuffix}-drawdown`,
+        balance: layerBal * drawShare,
+        monthlyContribution: layerContrib * drawShare,
+        valueAtRetirement: layerValue * drawShare,
+        unlockAge,
+        allowAnnuity: false,
+        drawdownTaxTreatment: drawdownTax,
+        annuityTaxTreatment: annuityTax,
+        capitalGainsTaxRate: cgRate,
+        overrideWeight: 0,
+      });
+    }
+  };
+
+  const post2008Value = post2008Bal * growth + post2008Fv;
+  if (post2008Bal > 0 || post2008Value > 0 || post2008Contrib > 0) {
+    slices.push({
+      suffix: "post2008",
+      balance: post2008Bal,
+      monthlyContribution: post2008Contrib,
+      valueAtRetirement: post2008Value,
+      unlockAge,
+      allowAnnuity: true,
+      drawdownTaxTreatment: "pension",
+      annuityTaxTreatment: standardAnnuityTax,
+      capitalGainsTaxRate: TAX_RATES.capitalGainsRate,
+      overrideWeight: 1,
+    });
+  }
+  pushFlexibleLayer("pre2008", pre2008Bal, 0, 0, "exempt", standardAnnuityTax, TAX_RATES.capitalGainsRate);
+  pushFlexibleLayer(
+    "tikun190",
+    tikun190Bal,
+    tikun190Contrib,
+    tikun190Fv,
+    "capitalGains",
+    "exempt",
+    TAX_RATES.amendment190GainRate,
+  );
+  pushFlexibleLayer("default", defaultBal, 0, 0, "pension", standardAnnuityTax, TAX_RATES.capitalGainsRate);
+
+  if (slices.length === 0) {
+    return singleSlice(category === "managersInsurance", "pension", standardAnnuityTax);
+  }
+  return slices;
 }
 
 export function buildSources(profile: ProfileData, retirementAge: number): RetirementSource[] {
@@ -946,7 +1364,7 @@ export function buildSources(profile: ProfileData, retirementAge: number): Retir
     ? recordMemberBasics(profile, { currentAge, retirementAge, years, rate, growth, salary })
     : null;
 
-  const sources: RetirementSource[] = ownAccounts(profile).map((account) =>
+  const sources: RetirementSource[] = ownAccounts(profile).flatMap((account) =>
     withScope(`account[${account.id}]`, () => {
       const kind = sourceKindForCategory(account.productCategory);
       const balance = account.totalAccumulatedBalance ?? 0;
@@ -954,6 +1372,7 @@ export function buildSources(profile: ProfileData, retirementAge: number): Retir
       const unlockAge = accountUnlockAge(account, currentAge);
       const futureValue = futureValueOfMonthlyContributions(monthlyContribution, rate, years);
       const valueAtRetirement = balance * growth + futureValue;
+      const inheritable = resolveAccountInheritable(account);
 
       let refs: AccountTraceRefs | null = null;
       if (ids) {
@@ -1039,30 +1458,108 @@ export function buildSources(profile: ProfileData, retirementAge: number): Retir
         };
       }
 
-      return {
-        id: account.id,
+      const slices = resolveAccountSlices(
+        account,
         kind,
         balance,
         monthlyContribution,
         unlockAge,
+        growth,
+        futureValue,
         valueAtRetirement,
-        annuity: buildAnnuity(
+      );
+
+      if (slices.length === 1) {
+        const slice = slices[0];
+        const annuity = buildAnnuity(
           account,
           kind,
-          unlockAge,
+          slice.allowAnnuity,
+          slice.unlockAge,
           retirementAge,
-          valueAtRetirement,
+          slice.valueAtRetirement,
           rate,
           profile.personal.pensionStartAge,
           refs,
-        ),
-        taxTreatment: taxTreatmentForCategory(account.productCategory),
-        costBasis: balance,
-        ordinaryLayer: 0,
-        capitalGainsTaxRate: TAX_RATES.capitalGainsRate,
-        realReturn: rate,
-        inheritable: resolveAccountInheritable(account),
-      };
+        );
+        return [
+          {
+            id: account.id,
+            kind,
+            balance: slice.balance,
+            monthlyContribution: slice.monthlyContribution,
+            unlockAge: slice.unlockAge,
+            valueAtRetirement: slice.valueAtRetirement,
+            annuity,
+            taxTreatment: annuity ? slice.annuityTaxTreatment : slice.drawdownTaxTreatment,
+            costBasis: slice.balance,
+            ordinaryLayer: 0,
+            capitalGainsTaxRate: slice.capitalGainsTaxRate,
+            realReturn: rate,
+            inheritable,
+          },
+        ];
+      }
+
+      const annuitizingSlices = slices.filter((slice) => slice.allowAnnuity);
+      const totalAnnuityValue = annuitizingSlices.reduce((sum, slice) => sum + slice.valueAtRetirement, 0);
+
+      return slices.map((slice): RetirementSource => {
+        const subId = `${account.id}:${slice.suffix}`;
+        const overrideScale =
+          !slice.allowAnnuity
+            ? 0
+            : annuitizingSlices.length === 1
+              ? slice.overrideWeight
+              : totalAnnuityValue > 0
+                ? slice.valueAtRetirement / totalAnnuityValue
+                : 0;
+        return withScope(`account[${subId}]`, () => {
+          const sliceShare = valueAtRetirement > 0 ? slice.valueAtRetirement / valueAtRetirement : 0;
+          const sliceValueId = refs
+            ? recordStep("valueAtRetirement", () => ({
+                title: "Sub-source value at retirement (today's money)",
+                formula: "account value at retirement × slice share",
+                expr: "accountValue * share",
+                inputs: {
+                  accountValue: input(valueAtRetirement, fromStep(refs.valueAtRetirement)),
+                  share: input(sliceShare, fromDerived(`tax-layer / payout split (${slice.suffix})`)),
+                },
+                output: slice.valueAtRetirement,
+              }))
+            : "";
+          const sliceRefs: AccountTraceRefs | null = refs
+            ? { ...refs, valueAtRetirement: sliceValueId }
+            : null;
+          const annuity = buildAnnuity(
+            account,
+            kind,
+            slice.allowAnnuity,
+            slice.unlockAge,
+            retirementAge,
+            slice.valueAtRetirement,
+            rate,
+            profile.personal.pensionStartAge,
+            sliceRefs,
+            overrideScale,
+          );
+          return {
+            id: subId,
+            kind,
+            balance: slice.balance,
+            monthlyContribution: slice.monthlyContribution,
+            unlockAge: slice.unlockAge,
+            valueAtRetirement: slice.valueAtRetirement,
+            annuity,
+            taxTreatment: annuity ? slice.annuityTaxTreatment : slice.drawdownTaxTreatment,
+            costBasis: slice.balance,
+            ordinaryLayer: 0,
+            capitalGainsTaxRate: slice.capitalGainsTaxRate,
+            realReturn: rate,
+            inheritable,
+          };
+        });
+      });
     }),
   );
 

@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { DEFAULT_RETIREMENT_AGE, type DataGap, type DataGapId, type DataGapStep } from "../domain";
+import { DEFAULT_RETIREMENT_AGE, MINIMUM_PENSION_MONTHLY, type DataGap, type DataGapId, type DataGapStep } from "../domain";
+import { formatNumber } from "../i18n/formatters";
 import { RETIREMENT_AGE_TARGET } from "./retirementAgeTargets";
 
 interface DataGapsCardProps {
@@ -49,6 +50,7 @@ export function DataGapsCard({ gaps, horizonAge }: DataGapsCardProps) {
                 count: gap.count,
                 age: DEFAULT_RETIREMENT_AGE,
                 horizon: horizonAge,
+                minimumPension: formatNumber(MINIMUM_PENSION_MONTHLY),
               })}
             </span>
             <Link

@@ -172,15 +172,20 @@ describe("PensionSavingsStep — accounts repeater", () => {
     await user.click(await screen.findByRole("button", { name: "Add account" }));
 
     const balanceSection = screen.getByRole("button", { name: /^Balance breakdown/ });
-    expect(balanceSection).toHaveTextContent("Reference only");
+    expect(balanceSection).not.toHaveTextContent("Reference only");
     const insuranceSection = screen.getByRole("button", { name: /^Insurance coverages/ });
     const feesSection = screen.getByRole("button", { name: /^Investment track & fees/ });
     expect(insuranceSection).not.toHaveTextContent("Reference only");
     expect(feesSection).not.toHaveTextContent("Reference only");
 
+    await user.click(balanceSection);
     await user.click(insuranceSection);
     await user.click(feesSection);
     const labelOf = (name: RegExp) => screen.getByLabelText(name).closest("label");
+    expect(labelOf(/^Pre-2008 capital balance/)).not.toHaveTextContent("Reference only");
+    expect(labelOf(/^Post-2008 annuity balance/)).not.toHaveTextContent("Reference only");
+    expect(labelOf(/^Tikun 190 capital balance/)).not.toHaveTextContent("Reference only");
+    expect(labelOf(/^Severance balance/)).toHaveTextContent("Reference only");
     expect(labelOf(/^Death coverage amount/)).not.toHaveTextContent("Reference only");
     expect(labelOf(/^Monthly risk premium deduction/)).not.toHaveTextContent("Reference only");
     expect(labelOf(/^Monthly survivors' pension to a spouse/)).not.toHaveTextContent("Reference only");
@@ -190,23 +195,30 @@ describe("PensionSavingsStep — accounts repeater", () => {
     expect(labelOf(/^Fee from deposit/)).toHaveTextContent("Reference only");
   });
 
-  describe("life annuity from 60 (investment provident fund)", () => {
-    const CHECKBOX = /^Take as a life annuity from age 60/;
+  describe("payout choices (flexible accounts) and financial savings policy", () => {
+    const PAYOUT_SELECT = /^How you plan to take this money/;
     const NUDGE = /Nothing changes yet: enter a conversion factor/;
 
-    it("is offered only for an investment provident fund", async () => {
+    it("offers payout choices for flexible accounts only, and hides pension-only sections for financial savings policies", async () => {
       const user = userEvent.setup();
       renderWithProviders(<PensionSavingsStep />, { route: "/my-data/pension-savings" });
       await user.click(await screen.findByRole("button", { name: "Add account" }));
 
-      expect(screen.queryByLabelText(CHECKBOX)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(PAYOUT_SELECT)).not.toBeInTheDocument();
       await user.selectOptions(screen.getByLabelText(/^Product category/), "comprehensivePension");
-      expect(screen.queryByLabelText(CHECKBOX)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(PAYOUT_SELECT)).not.toBeInTheDocument();
+
+      await user.selectOptions(screen.getByLabelText(/^Product category/), "financialSavingsPolicy");
+      expect(screen.queryByLabelText(PAYOUT_SELECT)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Annuity parameters/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Balance breakdown/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Insurance coverages/ })).not.toBeInTheDocument();
+
       await user.selectOptions(screen.getByLabelText(/^Product category/), "investmentProvidentFund");
-      expect(screen.getByLabelText(CHECKBOX)).not.toBeChecked();
+      expect(screen.getByLabelText(PAYOUT_SELECT)).toHaveValue("default");
     });
 
-    it("asks for a conversion factor or estimate once ticked, and saves the choice", async () => {
+    it("asks for a conversion factor or estimate once annuity is chosen, and syncs lifeAnnuityFrom60", async () => {
       const user = userEvent.setup();
       renderWithProviders(<PensionSavingsStep />, { route: "/my-data/pension-savings" });
       await user.click(await screen.findByRole("button", { name: "Add account" }));
@@ -214,7 +226,7 @@ describe("PensionSavingsStep — accounts repeater", () => {
       await user.selectOptions(screen.getByLabelText(/^Product category/), "investmentProvidentFund");
 
       expect(screen.queryByText(NUDGE)).not.toBeInTheDocument();
-      await user.click(screen.getByLabelText(CHECKBOX));
+      await user.selectOptions(screen.getByLabelText(PAYOUT_SELECT), "annuity");
       expect(screen.getByRole("status")).toHaveTextContent(NUDGE);
 
       await user.click(screen.getByRole("button", { name: /^Annuity parameters/ }));
@@ -227,8 +239,36 @@ describe("PensionSavingsStep — accounts repeater", () => {
         expect(account).toMatchObject({
           productCategory: "investmentProvidentFund",
           lifeAnnuityFrom60: true,
+          payoutPlan: { mode: "annuity", annuityPercent: null },
         });
       });
+    });
+
+    it("persists a partial annuity split and shows its payout badge in the summary table", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<PensionSavingsStep />, { route: "/my-data/pension-savings" });
+      await user.click(await screen.findByRole("button", { name: "Add account" }));
+      await user.type(screen.getByLabelText(/^Provider name/), "Altshuler");
+      await user.selectOptions(screen.getByLabelText(/^Product category/), "investmentProvidentFund");
+      await user.type(screen.getByLabelText(/Total accumulated balance/), "400000");
+
+      await user.selectOptions(screen.getByLabelText(PAYOUT_SELECT), "partial");
+      const pctInput = screen.getByLabelText(/^Share taken as a life annuity/);
+      await user.clear(pctInput);
+      await user.type(pctInput, "60");
+
+      await user.click(screen.getByRole("button", { name: /^Annuity parameters/ }));
+      await user.type(screen.getByLabelText(/^Conversion factor/), "200");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(async () => {
+        const [account] = (await loadProfileFromDb())!.pensionSavings.accounts;
+        expect(account).toMatchObject({
+          lifeAnnuityFrom60: false,
+          payoutPlan: { mode: "partial", annuityPercent: 60 },
+        });
+      });
+      expect(await screen.findByText(/\u2066?60%\u2069? annuity/)).toBeInTheDocument();
     });
   });
 

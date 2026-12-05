@@ -24,7 +24,9 @@ import {
   canUseTaxSmartOrder,
   desiredRetirementMonthly,
   effectivePensionStartAge,
+  evaluatePayoutEligibility,
   evaluateWhatIf,
+  flexibleAccountsInPlan,
   hasDollarHoldings,
   incomeSurplus,
   inheritableByBasis,
@@ -45,6 +47,7 @@ import { useChartTakeaways } from "../charts/chartTakeaways";
 import { IncomeBreakdownChart } from "../charts/IncomeBreakdownChart";
 import { TaxByYearChart } from "../charts/TaxByYearChart";
 import { WhatIfAgeGrid } from "./WhatIfAgeGrid";
+import { PayoutChoicesControl } from "./PayoutChoicesControl";
 import { WhatIfInheritable } from "./WhatIfInheritable";
 import { WhatIfSensitivity } from "./WhatIfSensitivity";
 import { WhatIfSlider } from "./WhatIfSlider";
@@ -93,20 +96,23 @@ export function WhatIfPanel({ bandLabels }: WhatIfPanelProps) {
   const [applied, setApplied] = useState(false);
 
   const baseline = useMemo(() => baselineWhatIf(profile), [profile]);
+  const flexibleAccounts = useMemo(() => flexibleAccountsInPlan(profile), [profile]);
   const availableKinds = useMemo(() => availableWithdrawalKinds(profile), [profile]);
   const taxSmartOffered = useMemo(() => canUseTaxSmartOrder(profile), [profile]);
   const values = useMemo(() => whatIfValues(profile, overrides), [profile, overrides]);
   const ranges = useMemo(() => whatIfRanges(profile, values), [profile, values]);
-  const pensionChoice = useMemo(
-    () => ({ pensionStartAge: canChoosePensionStart(profile, "self"), spousePensionStartAge: canChoosePensionStart(profile, "spouse") }),
-    [profile],
-  );
 
   // The sliders answer at once; the charts, the grid and the simulation follow when the page is free.
   const deferredOverrides = useDeferredValue(overrides);
   const shown = useMemo(() => whatIfValues(profile, deferredOverrides), [profile, deferredOverrides]);
   const draft = useMemo(() => applyWhatIf(profile, shown), [profile, shown]);
+  const pensionChoice = useMemo(
+    () => ({ pensionStartAge: canChoosePensionStart(draft, "self"), spousePensionStartAge: canChoosePensionStart(draft, "spouse") }),
+    [draft],
+  );
+  const draftEligibility = useMemo(() => evaluatePayoutEligibility(draft), [draft]);
   const changed = draft !== profile;
+  const payoutChanged = !sameWhatIfValue("accountAnnuityPercents", values, baseline);
   const updating = deferredOverrides !== overrides;
 
   const draftOutcome = useMemo(() => evaluateWhatIf(draft), [draft]);
@@ -256,6 +262,14 @@ export function WhatIfPanel({ bandLabels }: WhatIfPanelProps) {
           {values.monthlySpending > 0 && slider("incomeCapPct", [t("whatIf.note.incomeCap")])}
         </fieldset>
 
+        <PayoutChoicesControl
+          accounts={flexibleAccounts}
+          percents={values.accountAnnuityPercents}
+          baseline={baseline.accountAnnuityPercents}
+          eligibility={draftEligibility}
+          onChange={(accountAnnuityPercents) => update({ accountAnnuityPercents })}
+        />
+
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold text-slate-900">{t("whatIf.group.withdrawals")}</legend>
           <p className="text-xs text-slate-500">{t("whatIf.withdrawals.intro")}</p>
@@ -391,7 +405,11 @@ export function WhatIfPanel({ bandLabels }: WhatIfPanelProps) {
             plan={planOutcome}
             changed={changed}
             chance={chance}
-            showTax={draft.assumptions.withdrawalStrategy === "taxSmart" || profile.assumptions.withdrawalStrategy === "taxSmart"}
+            showTax={
+              draft.assumptions.withdrawalStrategy === "taxSmart" ||
+              profile.assumptions.withdrawalStrategy === "taxSmart" ||
+              payoutChanged
+            }
           />
         </div>
 

@@ -10,6 +10,7 @@ import {
   buildSources,
   countUncategorizedAccounts,
   employerStockRoute,
+  isFlexiblePayoutAccount,
   lacksAnnuityInputs,
   sourceKindForCategory,
 } from "./sources";
@@ -995,5 +996,174 @@ describe("lacksAnnuityInputs", () => {
 
   it("ignores an account without a product type", () => {
     expect(lacksAnnuityInputs(accountWith({ productCategory: null }))).toBe(false);
+  });
+
+  it("flags provident funds with post-2008 annuity balance or flexible accounts opting into annuity", () => {
+    expect(
+      lacksAnnuityInputs(
+        accountWith({
+          productCategory: "providentFund",
+          balanceBreakdown: {
+            severanceBalance: null,
+            pre2008CapitalBalance: null,
+            post2008AnnuityBalance: 200_000,
+            tikun190CapitalBalance: null,
+          },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      lacksAnnuityInputs(
+        accountWith({
+          productCategory: "investmentProvidentFund",
+          payoutPlan: { mode: "partial", annuityPercent: 40 },
+        }),
+      ),
+    ).toBe(true);
+    expect(lacksAnnuityInputs(accountWith({ productCategory: "financialSavingsPolicy" }))).toBe(false);
+  });
+});
+
+describe("financial savings policy, tax layers, and flexible payout plans", () => {
+  const factor200 = {
+    hasGuaranteedFactor: false,
+    conversionFactor: 200,
+    estimatedMonthlyAnnuity: null,
+    annuityTaxType: null,
+    guaranteedPaymentMonths: null,
+  };
+
+  it("models financialSavingsPolicy as liquid capital with 25% capital-gains tax and no annuity", () => {
+    const profile = buildTestProfile({
+      age: 45,
+      retirementAge: 55,
+      pensionBalances: [300_000],
+      pensionAccountOverrides: [{ productCategory: "financialSavingsPolicy", annuityParameters: factor200 }],
+      ...zeroReal,
+    });
+    const [source] = buildSources(profile, 55);
+    expect(source.kind).toBe("otherInvestments");
+    expect(source.unlockAge).toBe(0);
+    expect(source.taxTreatment).toBe("capitalGains");
+    expect(source.capitalGainsTaxRate).toBe(0.25);
+    expect(source.annuity).toBeNull();
+    expect(sourceKindForCategory("financialSavingsPolicy")).toBe("otherInvestments");
+  });
+
+  it("models a recognizedAnnuity pension as tax-exempt", () => {
+    const profile = buildTestProfile({
+      age: 50,
+      retirementAge: 62,
+      pensionBalances: [600_000],
+      pensionAccountOverrides: [
+        {
+          productCategory: "generalPension",
+          annuityParameters: { ...factor200, annuityTaxType: "recognizedAnnuity" },
+        },
+      ],
+      ...zeroReal,
+    });
+    const [source] = buildSources(profile, 62);
+    expect(source.taxTreatment).toBe("exempt");
+    expect(source.annuity?.monthly).toBeCloseTo(3_000, 6);
+  });
+
+  it("splits mixed provident-fund tax layers into exempt pre-2008, post-2008 annuity, and 15% Tikun 190 drawdown while conserving capital", () => {
+    const profile = buildTestProfile({
+      age: 55,
+      retirementAge: 62,
+      pensionBalances: [1_000_000],
+      pensionAccountOverrides: [
+        {
+          productCategory: "providentFund",
+          balanceBreakdown: {
+            severanceBalance: null,
+            pre2008CapitalBalance: 200_000,
+            post2008AnnuityBalance: 500_000,
+            tikun190CapitalBalance: 300_000,
+          },
+          annuityParameters: factor200,
+        },
+      ],
+      ...zeroReal,
+    });
+    const sources = buildSources(profile, 62).filter((s) => s.id !== OTHER_INVESTMENTS_SOURCE_ID);
+    expect(sources).toHaveLength(3);
+    const total = sources.reduce((sum, source) => sum + source.valueAtRetirement, 0);
+    expect(total).toBeCloseTo(1_000_000, 6);
+
+    const pre2008 = sources.find((s) => s.taxTreatment === "exempt" && s.annuity === null);
+    const post2008 = sources.find((s) => s.taxTreatment === "pension" && s.annuity !== null);
+    const tikun190 = sources.find((s) => s.taxTreatment === "capitalGains");
+    expect(pre2008?.valueAtRetirement).toBeCloseTo(200_000, 6);
+    expect(post2008?.valueAtRetirement).toBeCloseTo(500_000, 6);
+    expect(post2008?.annuity?.monthly).toBeCloseTo(2_500, 6);
+    expect(tikun190?.valueAtRetirement).toBeCloseTo(300_000, 6);
+    expect(tikun190?.capitalGainsTaxRate).toBeCloseTo(0.15, 6);
+  });
+
+  it("splits an investment provident fund on a partial payout plan into a tax-free annuity slice and a 25% drawdown slice", () => {
+    const profile = buildTestProfile({
+      age: 55,
+      retirementAge: 62,
+      pensionBalances: [500_000],
+      pensionAccountOverrides: [
+        {
+          productCategory: "investmentProvidentFund",
+          payoutPlan: { mode: "partial", annuityPercent: 40 },
+          annuityParameters: factor200,
+        },
+      ],
+      ...zeroReal,
+    });
+    const sources = buildSources(profile, 62).filter((s) => s.id !== OTHER_INVESTMENTS_SOURCE_ID);
+    expect(sources).toHaveLength(2);
+    const annuitySlice = sources.find((s) => s.annuity !== null)!;
+    const drawSlice = sources.find((s) => s.annuity === null)!;
+    expect(annuitySlice.valueAtRetirement).toBeCloseTo(200_000, 6);
+    // Investment provident fund keeps `taxTreatment: "capitalGains"` (untaxed as an annuity in memberTax.ts).
+    expect(annuitySlice.taxTreatment).toBe("capitalGains");
+    expect(annuitySlice.annuity?.monthly).toBeCloseTo(1_000, 6);
+    expect(drawSlice.valueAtRetirement).toBeCloseTo(300_000, 6);
+    expect(drawSlice.taxTreatment).toBe("capitalGains");
+    expect(drawSlice.capitalGainsTaxRate).toBe(0.25);
+  });
+
+  it("identifies flexible vs fixed payout accounts accurately", () => {
+    expect(isFlexiblePayoutAccount(accountWith({ productCategory: "investmentProvidentFund" }))).toBe(true);
+    expect(
+      isFlexiblePayoutAccount(
+        accountWith({
+          productCategory: "providentFund",
+          balanceBreakdown: {
+            severanceBalance: null,
+            pre2008CapitalBalance: null,
+            post2008AnnuityBalance: null,
+            tikun190CapitalBalance: 150_000,
+          },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isFlexiblePayoutAccount(
+        accountWith({
+          productCategory: "providentFund",
+          balanceBreakdown: {
+            severanceBalance: null,
+            pre2008CapitalBalance: 100_000,
+            post2008AnnuityBalance: null,
+            tikun190CapitalBalance: null,
+          },
+        }),
+      ),
+    ).toBe(true);
+    expect(isFlexiblePayoutAccount(accountWith({ productCategory: "comprehensivePension" }))).toBe(false);
+    expect(isFlexiblePayoutAccount(accountWith({ productCategory: "financialSavingsPolicy" }))).toBe(false);
+    expect(isFlexiblePayoutAccount(accountWith({ productCategory: "studyFund" }))).toBe(false);
+    expect(
+      isFlexiblePayoutAccount(
+        accountWith({ productCategory: "investmentProvidentFund", accountStatus: "payingAnnuity" }),
+      ),
+    ).toBe(false);
   });
 });

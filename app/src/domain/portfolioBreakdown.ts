@@ -150,7 +150,7 @@ export function breakdownPortfolio(profile: ProfileData): PortfolioBreakdown {
     const kind = sourceKindForCategory(account.productCategory);
     const key: PortfolioRowKey = kind === "otherInvestments" ? "cashAndOther" : kind;
     const balance = account.totalAccumulatedBalance ?? 0;
-    // An account is never an "other investments" source; the fallback only keeps the rows summing to the total.
+    // Pure savings policies (financialSavingsPolicy) map to otherInvestments and land in cashAndOther.
     amounts[key] += balance;
 
     const ownerAge = account.owner === "spouse" ? resolveSpouseCurrentAge(profile) : primaryAge;

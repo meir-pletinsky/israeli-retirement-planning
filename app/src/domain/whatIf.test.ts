@@ -15,6 +15,7 @@ import {
   canUseTaxSmartOrder,
   effectiveWithdrawalMix,
   evaluateWhatIf,
+  flexibleAccountsInPlan,
   rebalanceWithdrawalMix,
   sameWhatIfValue,
   taxByYear,
@@ -542,5 +543,91 @@ describe("buildAgeGrid", () => {
   it("keeps only the retirement ages the slider allows", () => {
     const grid = buildAgeGrid(single, whatIfValues(single, { retirementAge: 57 }), "investmentReturnPct");
     expect(Math.min(...grid.rows)).toBeGreaterThanOrEqual(55);
+  });
+});
+
+describe("flexible account payout overrides", () => {
+  const FACTOR_200 = {
+    hasGuaranteedFactor: false,
+    conversionFactor: 200,
+    estimatedMonthlyAnnuity: null,
+    annuityTaxType: null,
+    guaranteedPaymentMonths: null,
+  };
+
+  const flexibleProfile = buildTestProfile({
+    age: 55,
+    retirementAge: 62,
+    maritalStatus: "married",
+    spouse: { age: 54, retirementAge: 62, gender: "female" },
+    pensionBalances: [400_000, 300_000, 500_000],
+    pensionAccountOverrides: [
+      {
+        id: "gemel-self",
+        owner: "self",
+        providerName: "Meitav",
+        productCategory: "investmentProvidentFund",
+        annuityParameters: FACTOR_200,
+      },
+      {
+        id: "t190-spouse",
+        owner: "spouse",
+        providerName: "Altshuler",
+        productCategory: "providentFund",
+        annuityParameters: FACTOR_200,
+        balanceBreakdown: {
+          severanceBalance: null,
+          pre2008CapitalBalance: null,
+          post2008AnnuityBalance: null,
+          tikun190CapitalBalance: 300_000,
+        },
+      },
+      {
+        id: "fixed-pension",
+        owner: "self",
+        productCategory: "comprehensivePension",
+        annuityParameters: FACTOR_200,
+      },
+    ],
+    retirementMonthlyExpenses: 8_000,
+    investmentReturnPct: 6,
+    inflationPct: 2,
+  });
+
+  it("lists only active flexible accounts with baseline annuity share and input flags", () => {
+    const accounts = flexibleAccountsInPlan(flexibleProfile);
+    expect(accounts.map((a) => ({ id: a.id, owner: a.owner, pct: a.baselineAnnuityPct }))).toEqual([
+      { id: "gemel-self", owner: "self", pct: 0 },
+      { id: "t190-spouse", owner: "spouse", pct: 0 },
+    ]);
+    expect(accounts[0].hasAnnuityInputs).toBe(true);
+    expect(accounts[1].hasTikun190).toBe(true);
+  });
+
+  it("applies full and partial payout overrides to both spouses and persists them in whatIfPlanPatch", () => {
+    const base = baselineWhatIf(flexibleProfile);
+    const nextValues = whatIfValues(flexibleProfile, {
+      accountAnnuityPercents: { "gemel-self": 100, "t190-spouse": 50 },
+    });
+    expect(sameWhatIfValue("accountAnnuityPercents", base, nextValues)).toBe(false);
+
+    const applied = applyWhatIf(flexibleProfile, nextValues);
+    const gemel = applied.pensionSavings.accounts.find((a) => a.id === "gemel-self")!;
+    const t190 = applied.pensionSavings.accounts.find((a) => a.id === "t190-spouse")!;
+    expect(gemel.payoutPlan).toEqual({ mode: "annuity", annuityPercent: null });
+    expect(gemel.lifeAnnuityFrom60).toBe(true);
+    expect(t190.payoutPlan).toEqual({ mode: "partial", annuityPercent: 50 });
+
+    const patch = whatIfPlanPatch(flexibleProfile, nextValues);
+    expect(patch.pensionSavings.accounts.find((a) => a.id === "gemel-self")?.payoutPlan.mode).toBe("annuity");
+    expect(patch.pensionSavings.accounts.find((a) => a.id === "t190-spouse")?.payoutPlan).toEqual({
+      mode: "partial",
+      annuityPercent: 50,
+    });
+
+    // Converting flexible accounts from taxable drawdown to tax-free life annuity lowers total retirement tax.
+    const drawdownTax = evaluateWhatIf(flexibleProfile).totalTax;
+    const annuityTax = evaluateWhatIf(applied).totalTax;
+    expect(annuityTax).toBeLessThan(drawdownTax);
   });
 });

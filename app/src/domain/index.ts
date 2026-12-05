@@ -32,6 +32,7 @@ export * from "./longevityTest";
 export * from "./monteCarlo";
 export * from "./netIncome";
 export * from "./netWorth";
+export * from "./payoutEligibility";
 export * from "./portfolioBreakdown";
 export * from "./purchaseLots";
 export * from "./retirementIncome";
