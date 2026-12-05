@@ -276,7 +276,8 @@ data it is in US purchasing power; the shekel is not modelled.
 data.gov.il (Gemel-Net, Pension-Net, and Bituach-Net) and persists it alongside
 `pension-products.state.json` in the Actions cache. On quiet days the script checks
 predicted CSV MD5 hashes against the three catalogue endpoints without downloading rows,
-and publishes the compact 12-month dataset (~0.8 MB) with the app.
+and publishes the compact 12-month dataset (~0.8 MB) with the app. See
+[`docs/pension-products-caching-spec.md`](pension-products-caching-spec.md).
 
 ## Localization & RTL
 
