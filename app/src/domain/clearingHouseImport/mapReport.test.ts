@@ -148,13 +148,55 @@ describe("product category", () => {
     expect(WARNING_SEVERITY.oldPensionFund).toBe("info");
   });
 
-  it("maps a preferred (adif) insurance policy, marks old pension funds explicitly, and leaves savings policies without a model", () => {
+  it("maps a preferred (adif) insurance policy, marks old pension funds explicitly, and leaves individual savings policies without a model", () => {
     expect(candidateOf(policy({ policyType: 2 }), { type: 1 }).fields.legacyPolicyModel?.value).toBe("adif");
     expect(candidateOf(policy({ policyType: 3 }), { type: 1 }).fields.legacyPolicyModel?.value).toBe("none");
     expect(candidateOf(policy({ policyType: 2, vatika: 1 }), { type: 2 }).fields.legacyPolicyModel?.value).toBe(
       "oldPensionFund",
     );
-    expect(candidateOf(policy({ policyType: 2 }), { type: 5 }).fields.legacyPolicyModel).toBeUndefined();
+    expect(candidateOf(policy({ policyType: 3, planType: 5 }), { type: 5 }).fields.legacyPolicyModel).toBeUndefined();
+  });
+
+  it("reclassifies SUG-MUTZAR 5 as managersInsurance when pension-insurance indicators are present", () => {
+    const adifPaidUp = candidateOf(
+      policy({
+        policyType: 2,
+        planType: 1,
+        joinDate: "19980501",
+        balances: [{ deposit: 2, kind: 2, total: 50000 }],
+        projections: [{ age: 65, accumulation: 60000, guaranteedFactor: 195 }],
+      }),
+      { type: 5 },
+    );
+    expect(adifPaidUp.fields.productCategory).toMatchObject({ value: "managersInsurance", confidence: "derived" });
+    expect(adifPaidUp.fields.legacyPolicyModel?.value).toBe("adif");
+    expect(adifPaidUp.annuityBasis).toBe("factor");
+
+    // Each individual indicator triggers managersInsurance even on a 2004+ policy
+    expect(candidateOf(policy({ planType: 1 }), { type: 5 }).fields.productCategory?.value).toBe("managersInsurance");
+    expect(
+      candidateOf(policy({ balances: [{ deposit: 2, kind: 2, total: 10000 }] }), { type: 5 }).fields.productCategory
+        ?.value,
+    ).toBe("managersInsurance");
+    expect(
+      candidateOf(policy({ projections: [{ age: 67, accumulation: 50000, guaranteedFactor: 205 }] }), { type: 5 })
+        .fields.productCategory?.value,
+    ).toBe("managersInsurance");
+    expect(candidateOf(policy({ joinDate: "20020101" }), { type: 5 }).fields.productCategory?.value).toBe(
+      "managersInsurance",
+    );
+
+    // Individual modern capital savings policy stays financialSavingsPolicy
+    const genuineSavings = candidateOf(
+      policy({ policyType: 3, planType: 5, joinDate: "20210401", balances: [{ deposit: 2, kind: 1, total: 80000 }] }),
+      { type: 5 },
+    );
+    expect(genuineSavings.fields.productCategory).toMatchObject({
+      value: "financialSavingsPolicy",
+      confidence: "official",
+    });
+    expect(genuineSavings.fields.legacyPolicyModel).toBeUndefined();
+    expect(genuineSavings.annuityBasis).toBeNull();
   });
 });
 

@@ -74,6 +74,7 @@ export interface PolicyOptions {
   kerenType?: number | null;
   vatika?: number | null;
   policyType?: number | null;
+  planType?: number | null;
   plan?: string | null;
   joinDate?: string | null;
   valuation?: string | null;
@@ -103,6 +104,7 @@ export function policy(options: PolicyOptions = {}): XmlNode {
     kerenType = 2,
     vatika = 2,
     policyType,
+    planType,
     plan = "תוכנית לדוגמה",
     joinDate = "20200115",
     valuation = "20260531",
@@ -159,6 +161,7 @@ export function policy(options: PolicyOptions = {}): XmlNode {
     opt("SUG-KEREN-PENSIA", kerenType),
     opt("PENSIA-VATIKA-O-HADASHA", vatika),
     opt("SUG-POLISA", policyType),
+    opt("SUG-TOCHNIT-O-CHESHBON", planType),
     opt("SHEM-TOCHNIT", plan),
     opt("TAARICH-HITZTARFUT-MUTZAR", joinDate),
     opt("TAARICH-NECHONUT", valuation),

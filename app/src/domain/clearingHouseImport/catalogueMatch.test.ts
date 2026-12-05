@@ -268,6 +268,45 @@ describe("Mislaka Phase 2 extraction & catalogue enrichment", () => {
     expect(enriched.warnings.map((w) => w.code)).toContain("importedYtdMismatch");
   });
 
+  it("matches savings-only SUG-MUTZAR 5 managers insurance without false category mismatch", () => {
+    const xml = wrapXml(
+      `
+      <HeshbonOPolisa>
+        <MISPAR-POLISA-O-HESHBON>4005006</MISPAR-POLISA-O-HESHBON>
+        <STATUS-POLISA-O-CHESHBON>2</STATUS-POLISA-O-CHESHBON>
+        <SUG-POLISA>2</SUG-POLISA>
+        <SUG-TOCHNIT-O-CHESHBON>1</SUG-TOCHNIT-O-CHESHBON>
+        <TAARICH-HITZTARFUT-MUTZAR>19980701</TAARICH-HITZTARFUT-MUTZAR>
+        <TAARICH-NECHONUT>20260331</TAARICH-NECHONUT>
+        <YitraLefiGilPrisha>
+          <GIL-PRISHA>65</GIL-PRISHA>
+          <TOTAL-CHISACHON-MITZTABER-TZAFUY>90000</TOTAL-CHISACHON-MITZTABER-TZAFUY>
+          <MEKADEM-MOVTACH-LEPRISHA>195.5</MEKADEM-MOVTACH-LEPRISHA>
+        </YitraLefiGilPrisha>
+        <PirteiTaktziv>
+          <BlockItrot><Yitrot><PerutYitrot><KOD-SUG-ITRA>2</KOD-SUG-ITRA><TOTAL-CHISACHON-MTZBR>50000</TOTAL-CHISACHON-MTZBR></PerutYitrot></Yitrot></BlockItrot>
+          <PerutMasluleiHashkaa>
+            <KOD-SUG-MASLUL>1</KOD-SUG-MASLUL>
+            <SHEM-MASLUL-HASHKAA>משתתף</SHEM-MASLUL-HASHKAA>
+            <KOD-MASLUL-HASHKAA>599000333000000000000000000012</KOD-MASLUL-HASHKAA>
+            <SCHUM-TZVIRA-BAMASLUL>50000</SCHUM-TZVIRA-BAMASLUL>
+          </PerutMasluleiHashkaa>
+        </PirteiTaktziv>
+        <Tsua><SHEUR-TSUA-NETO>2.9</SHEUR-TSUA-NETO></Tsua>
+      </HeshbonOPolisa>
+    `,
+      5,
+    );
+
+    const mapped = mapClearingHouseReport(parseXmlToTree(xml), { now: new Date("2026-04-01") });
+    const [enriched] = enrichCandidatesWithCatalogue(mapped.candidates, SYNTHETIC_CATALOGUE);
+    expect(enriched.fields.productCategory).toMatchObject({ value: "managersInsurance", confidence: "derived" });
+    expect(enriched.fields.legacyPolicyModel?.value).toBe("adif");
+    expect(enriched.annuityBasis).toBe("factor");
+    expect(enriched.fields.pensionProductRef?.value).toEqual({ dataset: "bituachNet", trackId: 2012 });
+    expect(enriched.warnings.map((w) => w.code)).not.toContain("importedCategoryMismatch");
+  });
+
   it("round-trips new fields through readField, writeField, and diffField", () => {
     let account = createEmptyPensionAccount("self");
     const ref = { dataset: "gemelNet" as const, trackId: 4101 };

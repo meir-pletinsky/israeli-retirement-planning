@@ -11,6 +11,10 @@ function messageParams(warning: ImportWarning, t: TFunction): Record<string, str
   if (warning.code === "controlCountMismatch") {
     params.what = t(`clearingHouse.warnings.controlWhat.${String(params.what)}`);
   }
+  if (warning.code === "importedCategoryMismatch" && params.classification !== undefined) {
+    // Isolate RTL Hebrew labels containing ASCII years (e.g. "1992-2003") so surrounding LTR quotes stay balanced.
+    params.classification = `\u2068${String(params.classification)}\u2069`;
+  }
   return params;
 }
 

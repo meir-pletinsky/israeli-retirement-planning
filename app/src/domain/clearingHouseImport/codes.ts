@@ -14,6 +14,33 @@ export interface CategoryResolution {
   warning?: ImportWarning;
 }
 
+export interface ProductCategoryHints {
+  /** `SUG-POLISA`: 1 = classic, 2 = preferred (adif), 3 = 2004+, 4 = risk only. */
+  policyType?: number | null;
+  /** `SUG-TOCHNIT-O-CHESHBON`: 1 = employee, 2 = self-employed, 3 = controlling shareholder, 4 = other, 5 = individual. */
+  planType?: number | null;
+  /** True when any balance row is paying or non-paying annuity (`KOD-SUG-ITRA` in {2, 3}). */
+  hasAnnuityBalance?: boolean;
+  /** True when any retirement projection carries a positive `MEKADEM-MOVTACH-LEPRISHA`. */
+  hasGuaranteedFactor?: boolean;
+  /** Four-digit year parsed from `TAARICH-HITZTARFUT-MUTZAR`, if plausible. */
+  joinYear?: number | null;
+}
+
+/**
+ * Insurers emit `SUG-MUTZAR = 5` ("pure savings insurance policy") both for modern individual
+ * Polisot Hisachon and for savings-only / paid-up managers' insurance policies without a risk rider.
+ * Any pension-policy indicator below identifies the latter.
+ */
+function hasManagersInsuranceIndicators(hints?: ProductCategoryHints): boolean {
+  if (!hints) return false;
+  if (hints.policyType === 1 || hints.policyType === 2) return true;
+  if (hints.planType === 1 || hints.planType === 2 || hints.planType === 3) return true;
+  if (hints.hasAnnuityBalance || hints.hasGuaranteedFactor) return true;
+  if (hints.joinYear !== null && hints.joinYear !== undefined && hints.joinYear < 2004) return true;
+  return false;
+}
+
 /**
  * `SUG-MUTZAR` (+ `SUG-KEREN-PENSIA` for pension funds) to the app's product category.
  * `isOldPension` is `PENSIA-VATIKA-O-HADASHA`: an old fund reports kind 1, which is a known case, so it is
@@ -23,11 +50,15 @@ export function resolveProductCategory(
   productType: number | null,
   pensionKind: number | null,
   isOldPension = false,
+  hints?: ProductCategoryHints,
 ): CategoryResolution {
   switch (productType) {
     case 1:
       return { category: "managersInsurance", confidence: "official" };
     case 5:
+      if (hasManagersInsuranceIndicators(hints)) {
+        return { category: "managersInsurance", confidence: "derived" };
+      }
       return { category: "financialSavingsPolicy", confidence: "official" };
     case 3:
       return { category: "providentFund", confidence: "official" };
@@ -73,14 +104,15 @@ export function resolveStatus(code: number | null): StatusResolution {
   }
 }
 
-/** `SUG-POLISA` for savings-linked life insurance (managers' insurance), plus explicit `"oldPensionFund"` for `PENSIA-VATIKA-O-HADASHA=1`. */
+/** `SUG-POLISA` for managers' insurance (including savings-only `SUG-MUTZAR = 5` policies), plus explicit `"oldPensionFund"` for `PENSIA-VATIKA-O-HADASHA=1`. */
 export function resolveLegacyPolicyModel(
   productType: number | null,
   policyType: number | null,
   isOldPension: boolean,
+  resolvedCategory: ProductCategory | null = null,
 ): LegacyPolicyModel | null {
   if (isOldPension) return "oldPensionFund";
-  if (productType !== 1) return null;
+  if (productType !== 1 && resolvedCategory !== "managersInsurance") return null;
   if (policyType === 2) return "adif";
   return policyType === null ? null : "none";
 }

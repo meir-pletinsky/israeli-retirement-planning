@@ -197,12 +197,39 @@ function mapPolicy(policy: XmlNode, context: PolicyContext, key: string, now: Da
     if (looksLikeHolderId(policyNumber, context.holderId)) warnings.push({ code: "policyNumberIsHolderId" });
   }
 
+  const joinText = textAt(policy, "TAARICH-HITZTARFUT-MUTZAR");
+  const parsedJoinDate = parseReportDate(joinText);
+  const joinYear = parsedJoinDate ? Number(parsedJoinDate.slice(0, 4)) : null;
+  const joinDate =
+    parsedJoinDate && joinYear !== null && joinYear >= EARLIEST_PLAUSIBLE_YEAR && new Date(parsedJoinDate) <= now
+      ? parsedJoinDate
+      : null;
+
   const isOldPension = numberAt(policy, "PENSIA-VATIKA-O-HADASHA") === 1;
-  const category = resolveProductCategory(productType, numberAt(policy, "SUG-KEREN-PENSIA"), isOldPension);
+  const policyType = numberAt(policy, "SUG-POLISA");
+  const planType =
+    numberAt(policy, "SUG-TOCHNIT-O-CHESHBON") ??
+    numberAt(policy, "PirteiTaktziv", "PirteiOved", "SUG-TOCHNIT-O-CHESHBON");
+  const hasAnnuityBalance = balanceBlocks
+    .flatMap((block) => allAt(block, "PerutYitrot"))
+    .some((row) => {
+      const kind = numberAt(row, "KOD-SUG-ITRA");
+      return kind === PAYOUT_KIND_PAYING_ANNUITY || kind === PAYOUT_KIND_NON_PAYING_ANNUITY;
+    });
+  const projections = mapProjections(policy);
+  const hasGuaranteedFactor = projections.some((projection) => projection.guaranteedFactor !== null);
+
+  const category = resolveProductCategory(productType, numberAt(policy, "SUG-KEREN-PENSIA"), isOldPension, {
+    policyType,
+    planType,
+    hasAnnuityBalance,
+    hasGuaranteedFactor,
+    joinYear: joinDate ? joinYear : null,
+  });
   if (category.category) put(fields, "productCategory", category.category, category.confidence, "SUG-MUTZAR");
   if (category.warning) warnings.push(category.warning);
 
-  const model = resolveLegacyPolicyModel(productType, numberAt(policy, "SUG-POLISA"), isOldPension);
+  const model = resolveLegacyPolicyModel(productType, policyType, isOldPension, category.category);
   if (model) {
     put(
       fields,
@@ -226,9 +253,7 @@ function mapPolicy(policy: XmlNode, context: PolicyContext, key: string, now: Da
     warnings.push({ code: "statusUnknown", params: { code: statusCode ?? "-" } });
   }
 
-  const joinText = textAt(policy, "TAARICH-HITZTARFUT-MUTZAR");
-  const joinDate = parseReportDate(joinText);
-  if (joinDate && Number(joinDate.slice(0, 4)) >= EARLIEST_PLAUSIBLE_YEAR && new Date(joinDate) <= now) {
+  if (joinDate) {
     put(fields, "joinDate", joinDate, "official", "TAARICH-HITZTARFUT-MUTZAR");
   } else if (joinText) {
     warnings.push({ code: "joinDateImplausible" });
@@ -260,7 +285,7 @@ function mapPolicy(policy: XmlNode, context: PolicyContext, key: string, now: Da
       productTypeCode: productType,
       fields,
       warnings,
-      projections: mapProjections(policy),
+      projections,
       annuityBasis: annuityBasisFor(category.category, isOldPension, (fields.post2008AnnuityBalance?.value ?? 0) > 0),
       display: { planName: textAt(policy, "SHEM-TOCHNIT"), employerName: context.employerName },
       valuationDate,
