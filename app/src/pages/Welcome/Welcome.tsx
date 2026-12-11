@@ -88,10 +88,15 @@ export function Welcome() {
           </div>
           <p className="mt-3 text-xs text-slate-500">{t("welcome.loadSavedHint")}</p>
           {folderSupported && <p className="mt-1.5 text-xs text-slate-500">{t("welcome.connectFolderHint")}</p>}
-          <Link to="/demo" className="btn btn-ghost mt-4">
-            <PlayIcon />
-            {t("welcome.watchDemo")}
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Link to="/demo" className="btn btn-ghost">
+              <PlayIcon />
+              {t("welcome.watchDemo")}
+            </Link>
+            <Link to="/presentations" className="btn btn-ghost">
+              {t("welcome.browsePresentations")}
+            </Link>
+          </div>
         </header>
 
         <div className="grid gap-4 md:grid-cols-2">

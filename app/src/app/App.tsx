@@ -12,6 +12,7 @@ import { PensionSavingsStep } from "../pages/MyData/PensionSavingsStep";
 import { PersonalStep } from "../pages/MyData/PersonalStep";
 import { Dashboard } from "../pages/Dashboard";
 import { Demo } from "../pages/Demo";
+import { Presentations } from "../pages/Presentations/Presentations";
 import { Projections } from "../pages/Projections";
 import { Settings } from "../pages/Settings";
 import { Welcome } from "../pages/Welcome/Welcome";
@@ -51,6 +52,8 @@ export function App() {
           </Route>
           <Route path="/projections" element={<Projections />} />
           <Route path="/projections/what-if" element={<WhatIf />} />
+          <Route path="/presentations" element={<Presentations />} />
+          <Route path="/presentations/:moduleId" element={<Presentations />} />
           <Route path="/import/clearing-house" element={<ClearingHouseImportPage />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/demo" element={<Demo />} />

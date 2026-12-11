@@ -26,6 +26,7 @@ function renderShell(route: string, sync?: FolderSync) {
       <Route element={<AppShell />}>
         <Route path="/dashboard" element={<p>Dashboard page</p>} />
         <Route path="/projections" element={<p>Projections page</p>} />
+        <Route path="/presentations" element={<p>Presentations page</p>} />
         <Route path="/my-data/personal" element={<p>My data page</p>} />
         <Route path="/settings" element={<p>Settings page</p>} />
         <Route path="/demo" element={<p>Demo page</p>} />
@@ -54,7 +55,7 @@ describe("AppShell — home link and build info", () => {
   describe("AppShell — refreshed navigation", () => {
     it("keeps accessible text names while hiding decorative SVG icons", async () => {
       renderShell("/dashboard");
-      for (const name of ["Dashboard", "My Data", "Projections", "Settings", "Demo"]) {
+      for (const name of ["Dashboard", "My Data", "Projections", "Settings", "Demo", "Education"]) {
         const links = await screen.findAllByRole("link", { name, exact: true });
         expect(links).toHaveLength(2);
         for (const link of links) {
@@ -65,18 +66,25 @@ describe("AppShell — home link and build info", () => {
       }
     });
 
-    it("lists Demo last, after Settings, in the sidebar and the phone bar", async () => {
-      renderShell("/demo");
-      await screen.findByText("Demo page");
+    it("lists navigation in the expected order with Education last in the sidebar and phone bar", async () => {
+      renderShell("/presentations");
+      await screen.findByText("Presentations page");
       const navs = Array.from(document.querySelectorAll("nav"));
       expect(navs).toHaveLength(2);
       for (const nav of navs) {
         const hrefs = within(nav)
           .getAllByRole("link")
           .map((link) => link.getAttribute("href"));
-        expect(hrefs).toEqual(["/dashboard", "/my-data", "/projections", "/settings", "/demo"]);
+        expect(hrefs).toEqual([
+          "/dashboard",
+          "/my-data",
+          "/projections",
+          "/settings",
+          "/demo",
+          "/presentations",
+        ]);
       }
-      for (const link of screen.getAllByRole("link", { name: "Demo", exact: true })) {
+      for (const link of screen.getAllByRole("link", { name: "Education", exact: true })) {
         expect(link).toHaveAttribute("aria-current", "page");
       }
     });

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type SupportedLanguage } from "../i18n";
 import { SWIFTNESS_TUTORIALS, demoVideoUrl, youtubeEmbedUrl } from "./demoVideos";
@@ -73,6 +74,18 @@ export function Demo() {
       </section>
 
       <p className="text-xs text-slate-500">{t("demo.note")}</p>
+
+      <section aria-labelledby="demo-presentations-title" className="card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 id="demo-presentations-title" className="text-sm font-semibold text-slate-900">
+            {t("demo.presentationsCard.title")}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">{t("demo.presentationsCard.body")}</p>
+        </div>
+        <Link to="/presentations" className="btn btn-secondary shrink-0">
+          {t("demo.presentationsCard.cta")}
+        </Link>
+      </section>
 
       <section aria-labelledby="demo-swiftness-title" className="flex flex-col gap-3 border-t border-slate-200 pt-6">
         <div>

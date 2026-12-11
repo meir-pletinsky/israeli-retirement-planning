@@ -1,1 +1,6 @@
 /temp/
+/presentations-cdn-out/
+/.presentations-cache/
+/.presentations-venv/
+__pycache__/
+*.pyc

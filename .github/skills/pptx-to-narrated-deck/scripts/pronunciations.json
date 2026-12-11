@@ -1,0 +1,19 @@
+{
+  "en": {
+    "NIS": "shekels",
+    "₪": "shekels ",
+    "Bituach Leumi": "Bi-too-ach Le-oo-mee",
+    "Keren Pensia": "Keren Pensya",
+    "Kupat Gemel": "Koo-pat Gemel",
+    "Keren Hishtalmut": "Keren Hish-tal-moot",
+    "Bituach Menahalim": "Bi-too-ach Me-na-ha-leem",
+    "Har HaKesef": "Har Ha-Ke-sef"
+  },
+  "ru": {
+    "₪": "шекелей ",
+    "NIS": "шекелей"
+  },
+  "he": {
+    "₪": "שקלים "
+  }
+}
