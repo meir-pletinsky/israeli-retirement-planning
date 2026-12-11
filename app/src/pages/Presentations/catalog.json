@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "modules": [
+    {
+      "id": "session-1",
+      "order": 1,
+      "title": {
+        "en": "Session 1: The basics",
+        "ru": "Занятие 1: Основы",
+        "he": "מפגש 1: היסודות"
+      },
+      "summary": {
+        "en": "Key terms, payslip deductions, the three buckets and Section 14, taxation at three moments, retirement age, and the conversion coefficient.",
+        "ru": "Основные понятия, отчисления из расчётного листа, три «корзины» и статья 14, налоги на трёх этапах, пенсионный возраст и коэффициент конверсии.",
+        "he": "מונחי יסוד, הניכויים מתלוש השכר, שלוש הקופות וסעיף 14, מיסוי בשלושה שלבים, גיל הפרישה ומקדם ההמרה."
+      },
+      "slideCount": 20,
+      "availableLanguages": [
+        "en",
+        "ru",
+        "he"
+      ],
+      "durationByLanguage": {
+        "en": 811.3,
+        "ru": 921.6,
+        "he": 823.1
+      }
+    },
+    {
+      "id": "session-2",
+      "order": 2,
+      "title": {
+        "en": "Session 2: Pension products",
+        "ru": "Занятие 2: Пенсионные продукты",
+        "he": "מפגש 2: מוצרי פנסיה"
+      },
+      "summary": {
+        "en": "Comprehensive and general pension funds, four generations of managers' insurance, provident funds for benefits and severance, and legacy funds.",
+        "ru": "Комплексные и общие пенсионные фонды, четыре поколения страхования менеджеров, кассы гемель и старые пенсионные фонды.",
+        "he": "קרן פנסיה מקיפה וכללית, ארבעה דורות של ביטוח מנהלים, קופות גמל לתגמולים ולפיצויים, וקרנות פנסיה ותיקות."
+      },
+      "slideCount": 36,
+      "availableLanguages": [
+        "en",
+        "ru",
+        "he"
+      ],
+      "durationByLanguage": {
+        "en": 1550.5,
+        "he": 1532.4,
+        "ru": 1712.6
+      }
+    },
+    {
+      "id": "session-3",
+      "order": 3,
+      "title": {
+        "en": "Session 3: Savings products and comparisons",
+        "ru": "Занятие 3: Сберегательные продукты и сравнения",
+        "he": "מפגש 3: מוצרי חיסכון והשוואות"
+      },
+      "summary": {
+        "en": "Study funds (Keren Hishtalmut), investment provident funds, savings policies, and side-by-side comparisons of fees, returns, liquidity, and tax.",
+        "ru": "Фонд повышения квалификации (Керен хиштальмут), инвестиционная касса гемель, сберегательный полис и сравнение комиссий, доходности, ликвидности и налогов.",
+        "he": "קרן השתלמות, קופת גמל להשקעה, פוליסת חיסכון והשוואה של דמי ניהול, תשואות, נזילות ומס."
+      },
+      "slideCount": 26,
+      "availableLanguages": [
+        "en",
+        "ru",
+        "he"
+      ],
+      "durationByLanguage": {
+        "en": 992.4,
+        "he": 996.6,
+        "ru": 1082.0
+      }
+    },
+    {
+      "id": "session-4",
+      "order": 4,
+      "title": {
+        "en": "Session 4: Several products and your call to action",
+        "ru": "Занятие 4: Несколько продуктов и план действий",
+        "he": "מפגש 4: כמה מוצרים ותוכנית פעולה"
+      },
+      "summary": {
+        "en": "Finding and checking all your accounts, the retirement process, annuity vs. lump sum, Amendment 190, investment tracks, and a practical action plan.",
+        "ru": "Поиск и проверка всех счетов, процесс выхода на пенсию, пенсия или единовременная выплата, Поправка 190, маршруты инвестирования и план действий.",
+        "he": "איתור ובדיקה של כל החשבונות, תהליך הפרישה, קצבה מול סכום חד-פעמי, תיקון 190, מסלולי השקעה ותוכנית פעולה."
+      },
+      "slideCount": 28,
+      "availableLanguages": [
+        "en",
+        "ru",
+        "he"
+      ],
+      "durationByLanguage": {
+        "en": 1091.5,
+        "he": 1156.2,
+        "ru": 1260.0
+      }
+    },
+    {
+      "id": "session-5",
+      "order": 5,
+      "optional": true,
+      "title": {
+        "en": "Session 5: Extra retirement topics",
+        "ru": "Занятие 5: Дополнительные пенсионные темы",
+        "he": "מפגש 5: נושאים נוספים לקראת פרישה"
+      },
+      "summary": {
+        "en": "State benefits (Bituach Leumi), life events (disability, wills, divorce, career breaks, working past retirement), and special groups (self-employed, olim, abroad).",
+        "ru": "Государственные пособия (Битуах Леуми), жизненные события (инвалидность, завещания, развод, перерывы в работе) и особые группы (самозанятые, репатрианты, за границей).",
+        "he": "גמלאות מהמדינה (ביטוח לאומי), אירועי חיים (אובדן כושר עבודה, מוטבים וצוואות, גירושים, הפסקות בעבודה) וקבוצות מיוחדות (עצמאים, עולים, חו״ל)."
+      },
+      "slideCount": 18,
+      "availableLanguages": [
+        "en",
+        "ru",
+        "he"
+      ],
+      "durationByLanguage": {
+        "en": 662.9,
+        "he": 675.8,
+        "ru": 744.2
+      }
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "session-4",
+  "language": "en",
+  "title": "Session 4: Several products and your call to action",
+  "voice": "en-US-AriaNeural",
+  "generatedAt": "2026-12-11T17:03:12Z",
+  "slideWidth": 1600,
+  "slideHeight": 900,
+  "totalDurationSec": 1091.5,
+  "slides": [
+    {
+      "index": 1,
+      "title": "Session 4: Several products and your call to action",
+      "image": "session-4/en/slides/slide-01.webp",
+      "audio": "session-4/en/audio/slide-01.mp3",
+      "durationSec": 30.36,
+      "transcript": "This is the last session of the core series. In the first part we deal with a very common situation: after several jobs, most people hold a collection of products from different companies and different generations. We will see how to find them all, what to check and what to fix. In the second part we turn knowledge into action: the decisions you face around retirement, practical ways to manage your money, the changes coming in the next two years, and a short action plan you can start this month."
+    },
+    {
+      "index": 2,
+      "title": "Holding several products: what you must know",
+      "image": "session-4/en/slides/slide-02.webp",
+      "audio": "session-4/en/audio/slide-02.mp3",
+      "durationSec": 4.49,
+      "transcript": "Module 5 — Holding several products: what you must know"
+    },
+    {
+      "index": 3,
+      "title": "Step 1: Find everything you have",
+      "image": "session-4/en/slides/slide-03.webp",
+      "audio": "session-4/en/audio/slide-03.mp3",
+      "durationSec": 31.82,
+      "transcript": "The first step is simply to find everything. Many people have five, eight or even more accounts from different jobs. The regulator's Har HaKesef website finds forgotten and inactive accounts for free. The pension clearing house report gives a full picture of all your pension products, including fees and insurance. Har HaBituach shows your insurance policies and warns of double insurance. Then make it a habit: find, check, fix, plan, once a year."
+    },
+    {
+      "index": 4,
+      "title": "Step 2: Insurance — don't pay twice, don't leave gaps",
+      "image": "session-4/en/slides/slide-04.webp",
+      "audio": "session-4/en/audio/slide-04.mp3",
+      "durationSec": 33.0,
+      "transcript": "Insurance is where people most often lose money without noticing. If you have disability cover in your pension fund and also in a managers' insurance policy, you pay two premiums, but if you become disabled you won't receive both in full. On the other hand, some people have no cover at all: for example, if their pension money is in a provident fund, or if they stopped working for more than five months. And a choice made at 25 may not fit at 40 with three children. Check what you have and what your family would actually need."
+    },
+    {
+      "index": 5,
+      "title": "Step 3: Inactive accounts, mergers and fees",
+      "image": "session-4/en/slides/slide-05.webp",
+      "audio": "session-4/en/audio/slide-05.mp3",
+      "durationSec": 33.72,
+      "transcript": "Inactive accounts are a quiet drain. When deposits stop, the discount your old employer negotiated may disappear, so the fees go up, and the insurance stops after five months. The law helps: when you join a new pension fund, it automatically pulls in your inactive pension-fund accounts, unless you object. That's usually good, but not always: some old accounts have better terms. You'll receive two letters; read them. For provident and study funds, you can consolidate yourself, after checking."
+    },
+    {
+      "index": 6,
+      "title": "Step 4: Don't throw away valuable old terms",
+      "image": "session-4/en/slides/slide-06.webp",
+      "audio": "session-4/en/audio/slide-06.mp3",
+      "durationSec": 31.39,
+      "transcript": "This is the \"do no harm\" slide. Before you move, cancel or merge anything, ask what you might lose. Old pension fund rights, guaranteed returns, guaranteed coefficients and pre-2008 capital money are all things that cannot be bought back. Moving insurance can also restart waiting periods for health conditions you already have. And always ask the person recommending the move how they get paid. There's nothing wrong with commissions, but you should know about them."
+    },
+    {
+      "index": 7,
+      "title": "Severance when you change jobs: take it or keep it?",
+      "image": "session-4/en/slides/slide-07.webp",
+      "audio": "session-4/en/audio/slide-07.mp3",
+      "durationSec": 41.52,
+      "transcript": "Every time you change jobs, you face this question. Taking the severance money feels like a bonus, but remember that a third or more of all your pension savings comes from severance deposits. In this example, 137,500 shekels taken today could grow to about 300,000 by retirement, which is about 1,500 shekels a month of pension for life. On top of that, taking it tax-free now reduces your tax exemption at retirement by 1.35 times the amount. Sometimes there is a real need, and then it's legitimate. But if you don't need the money, the usual advice is to leave it where it is."
+    },
+    {
+      "index": 8,
+      "title": "One person, one tax exemption: sharing it at retirement",
+      "image": "session-4/en/slides/slide-08.webp",
+      "audio": "session-4/en/audio/slide-08.mp3",
+      "durationSec": 44.98,
+      "transcript": "This is how the tax exemption really works. Think of it as one basket per person, worth about 976,000 shekels in 2026. You can use it to make your monthly pensions partly tax-free; the whole basket gives about 5,400 shekels a month. Or you can use part of it to make lump sums tax-free, and then the monthly exemption is smaller. Severance you took tax-free during your career is deducted from the basket, multiplied by 1.35. You make this choice once, on form 161D, and it covers all your pension products together. With several products and lump sums, this is where a tax adviser or pension adviser earns their fee."
+    },
+    {
+      "index": 9,
+      "title": "Several pensions at once: what to coordinate",
+      "image": "session-4/en/slides/slide-09.webp",
+      "audio": "session-4/en/audio/slide-09.mp3",
+      "durationSec": 42.98,
+      "transcript": "Many retirees receive several pensions: from National Insurance, from a pension fund, from a managers' insurance policy, maybe from an old fund. Three things to coordinate. First, tax: your main payer withholds tax as if it were your only income, and every other payer withholds at the top rate unless you arrange tax coordination; otherwise you wait for a refund. Second, the exemption is shared, so it must be divided correctly. Third, the minimum pension test for lump sums counts all your pensions together. And if you keep working between retirement age and 70, a high work income can reduce your state pension, but your other pensions don't."
+    },
+    {
+      "index": 10,
+      "title": "Beneficiaries and survivors across products",
+      "image": "session-4/en/slides/slide-10.webp",
+      "audio": "session-4/en/audio/slide-10.mp3",
+      "durationSec": 37.01,
+      "transcript": "What happens to your money if you die depends on the product. In a pension fund, the rules decide: your spouse and young children receive monthly pensions, and you can't redirect that. In all other products, the money goes to the beneficiaries you named, and naming them is done separately in each product. If you named nobody, your heirs will need an inheritance order, which takes time. And don't rely on a will for this money: update the form with each fund. Take five minutes to check your beneficiaries, especially after big life events, and make sure your family knows what you have."
+    },
+    {
+      "index": 11,
+      "title": "Your yearly 15-minute pension check-up",
+      "image": "session-4/en/slides/slide-11.webp",
+      "audio": "session-4/en/audio/slide-11.mp3",
+      "durationSec": 26.11,
+      "transcript": "Here is a simple yearly routine. Once a year, when the annual statements arrive, spend 15 minutes on this list. Most of it is checking, not doing. If something is wrong, for example a missing deposit or a fee that went up, fix it right away; small problems become big over decades. And from about ten years before retirement, start planning the big decisions with a professional."
+    },
+    {
+      "index": 12,
+      "title": "Call to action: decisions and next steps",
+      "image": "session-4/en/slides/slide-12.webp",
+      "audio": "session-4/en/audio/slide-12.mp3",
+      "durationSec": 4.82,
+      "transcript": "Module 6 — Call to action: decisions and next steps"
+    },
+    {
+      "index": 13,
+      "title": "Your retirement roadmap: what to do and when",
+      "image": "session-4/en/slides/slide-13.webp",
+      "audio": "session-4/en/audio/slide-13.mp3",
+      "durationSec": 50.4,
+      "transcript": "Many people think of retirement as one day: you stop working and the pension starts. In practice it is a process that should start five to ten years earlier. That is when you get the full picture of everything you have, fix fees and investment tracks, and talk to an adviser for the first time. One or two years before, you decide on your date and on the big questions: severance, lump sums and the tax exemption. About six months before, your fund sends you the options, and in the retirement month the forms are filed. After you retire there are still two important steps: fixing your tax exemption on form 161D and arranging tax coordination. One tip from Kol Zchut: plan the tax exemption before you sign the pension options, because the two decisions affect each other."
+    },
+    {
+      "index": 14,
+      "title": "The forms you will meet",
+      "image": "session-4/en/slides/slide-14.webp",
+      "audio": "session-4/en/audio/slide-14.mp3",
+      "durationSec": 75.22,
+      "transcript": "Here are the forms you will meet. Form 161 is filed by the employer when you leave, and since 2024 it is digital: you get a text message or e-mail and choose online what happens to your severance. If all your severance is in pension funds, below a ceiling, and you do nothing, it stays in the fund for your pension, which is often the sensible choice; in other cases you must choose yourself, or tax may be withheld at the top rate. Keep every form 161 you receive: you will need them for form 161D. Then you claim the pension from each fund; remember that the options you choose become final after the first payment. Form 101 and tax coordination make sure the right tax is deducted; without coordination a second income can be taxed at 47%. Form 161D is how you decide to use your tax exemption, and you can file it later and still get refunds for up to six years. It can be filed online, but 90 days after your first tax-free pension payment, your choice about tax-free lump sums becomes final, so check it with a professional before you file. And the National Insurance old-age pension must be claimed; it does not start automatically."
+    },
+    {
+      "index": 15,
+      "title": "Your pension options: what each choice costs",
+      "image": "session-4/en/slides/slide-15.webp",
+      "audio": "session-4/en/audio/slide-15.mp3",
+      "durationSec": 47.4,
+      "transcript": "On the pension claim form you make a few choices that stay with you for life. The chart shows one fund's real numbers for a man of 67 with one million shekels. With no spouse, he would receive almost 6,000 shekels a month. If he leaves 30% to his spouse, about 5,600; with 100% to his spouse and 20 guaranteed years, about 4,900. The difference between the two ends is about 1,080 shekels a month, for life. Neither is right or wrong: it is the price of protecting your spouse and heirs. Ask yourself who depends on you, what pension your spouse will have, and your health. And remember: once the first pension is paid, these choices cannot be changed."
+    },
+    {
+      "index": 16,
+      "title": "Pension or lump sum? Which money can be what",
+      "image": "session-4/en/slides/slide-16.webp",
+      "audio": "session-4/en/audio/slide-16.mp3",
+      "durationSec": 42.41,
+      "transcript": "People often ask: should I take a pension or a lump sum? The honest answer is that it depends on which money we are talking about. Pension money deposited since 2008 is meant for a monthly pension; you can take a lump sum only from the part above the minimum pension of about 5,300 shekels a month, or a quarter of the rest for five years. Older capital money in provident funds and policies can usually be taken as a lump sum. Severance money can be taken when you leave a job, or left in the fund to increase your pension. And savings products are lump-sum products, with the bonus that the investment provident fund can also pay a tax-free pension from 60."
+    },
+    {
+      "index": 17,
+      "title": "Pension or lump sum? How to decide",
+      "image": "session-4/en/slides/slide-17.webp",
+      "audio": "session-4/en/audio/slide-17.mp3",
+      "durationSec": 48.14,
+      "transcript": "Here is a simple way to think about it. Say your coefficient is 180. Taking 180,000 shekels as a lump sum lowers your pension by 1,000 shekels a month for life. The flat line is the lump sum; the rising line is the pension you gave up. They meet at 82. If you live longer, and many people do, the pension wins. On the other hand, the lump sum gives flexibility, and what is left goes to your heirs. Tax matters too: the exemption is one basket. If you use half a million of it on a lump sum, your monthly tax-free amount drops from about 5,400 to about 2,600 shekels. There is no single right answer, so run the numbers with an adviser."
+    },
+    {
+      "index": 18,
+      "title": "Amendment 190: extra savings after 60, with a tax bonus",
+      "image": "session-4/en/slides/slide-18.webp",
+      "audio": "session-4/en/audio/slide-18.mp3",
+      "durationSec": 59.45,
+      "transcript": "Amendment 190 is not a product; it is a tax status for a regular provident fund. It suits people around 60 who already have a pension of at least the minimum and also have extra money, for example severance they took, an inheritance or money from selling a flat. You put after-tax money in, it stays invested, and from 60 you can take it as a monthly pension with no tax at all, or as a lump sum with 15% tax on the nominal gain instead of the usual 25% on the real gain. You get no tax deduction on the deposit. Two details: the first 38,412 shekels or so that you deposit each year count as ordinary pension money, which can't be taken as a 15% lump sum, so the arrangement makes most sense for larger sums; and there is no limit on deposits, though very large lump sums need the Tax Authority's approval. It is a good tool for people who want to keep a large sum invested and draw on it slowly."
+    },
+    {
+      "index": 19,
+      "title": "Choosing your investment track",
+      "image": "session-4/en/slides/slide-19.webp",
+      "audio": "session-4/en/audio/slide-19.mp3",
+      "durationSec": 39.62,
+      "transcript": "Most people never chose an investment track, so they are in the default age-based track: more shares until 50, a balanced mix between 50 and 60, and more bonds after 60. You are moved automatically. You can also choose a track yourself: general, equities, an S&P 500 track, bonds, a shekel track, index-tracking or halachic tracks. Switching costs nothing, there is no tax, and your insurance is not affected. Two warnings: an S&P track is really a dollar investment, as 2025 showed when the dollar fell; and don't choose a track because of last year's results."
+    },
+    {
+      "index": 20,
+      "title": "Track results 2022–2025: risk and reward",
+      "image": "session-4/en/slides/slide-20.webp",
+      "audio": "session-4/en/audio/slide-20.mp3",
+      "durationSec": 42.1,
+      "transcript": "Here is what the main tracks did in study funds over four years. Each 100 shekels invested at the start of 2022 grew to about 153 in the S&P 500 track and 149 in equities, about 131 in the general track and about 114 to 117 in the shekel and bond tracks. But look at 2022: equities lost about 16%. Higher growth comes with deeper falls. If you have twenty years ahead, a fall is a temporary paper loss. If you need the money next year, it is a real loss. That is why the default tracks reduce risk as you get older."
+    },
+    {
+      "index": 21,
+      "title": "After retirement: how your pension changes",
+      "image": "session-4/en/slides/slide-21.webp",
+      "audio": "session-4/en/audio/slide-21.mp3",
+      "durationSec": 44.98,
+      "transcript": "Many people think the pension is a fixed number for life. In a pension fund it is not. It is linked to prices, and it moves with the investment results of the pensioners' money compared with an assumed return of about 4.4% a year. If the fund does better, pensions go up; if worse, they go down. There is also a small adjustment for how long pensioners actually live. The safety net is that 60% of the pensioners' money gets a state-guaranteed return. Changes are smoothed: they apply only when the gap is larger than 1%, and can be spread over three years. Since 2024 some funds let pensioners choose a track, for example a more equity-heavy index track."
+    },
+    {
+      "index": 22,
+      "title": "Money you can get back, borrow or manage yourself",
+      "image": "session-4/en/slides/slide-22.webp",
+      "audio": "session-4/en/audio/slide-22.mp3",
+      "durationSec": 39.34,
+      "transcript": "Three practical tools. First, tax refunds: you can claim up to six years back, online and free. In 2026 the window for tax year 2020 closes on the 31st of December, so if you worked only part of that year, had two jobs, or deposited privately to a pension, check now. Second, loans against your savings: often cheaper than a bank loan, and your money keeps earning, but it is locked until you repay. Third, self-managed accounts, where you pick the investments yourself inside a provident or study fund. They suit people who enjoy investing and understand the risk."
+    },
+    {
+      "index": 23,
+      "title": "Protect your money: advice, missing deposits, forgotten accounts",
+      "image": "session-4/en/slides/slide-23.webp",
+      "audio": "session-4/en/audio/slide-23.mp3",
+      "durationSec": 43.78,
+      "transcript": "Three ways to protect your money. First, advice: an adviser and an agent are not the same. An adviser is independent; an agent is paid by the companies he sells for. Both can be good, but you should know who pays them and get the recommendation in writing. Second, missing deposits: employers sometimes deposit late or not at all. Check your statement every quarter. If something is missing, go to the employer, then the fund, then the regulator. If the employer goes bankrupt, National Insurance pays unpaid deposits up to a limit. Third, if a relative dies, Har HaKesef can search their pension and insurance accounts for free."
+    },
+    {
+      "index": 24,
+      "title": "Later-life risks: living long, prices and markets",
+      "image": "session-4/en/slides/slide-24.webp",
+      "audio": "session-4/en/audio/slide-24.mp3",
+      "durationSec": 30.62,
+      "transcript": "Retirement brings three money risks. The first is living long: half of us will live longer than the average, and a lump sum can run out while a pension cannot. The second is prices: a pension from a pension fund is linked to the CPI, but cash in the bank is not. The third is bad timing: if the markets fall just after you take a lump sum, you may have to sell investments at low prices. That is why many advisers suggest keeping a cash cushion for the first year or two."
+    },
+    {
+      "index": 25,
+      "title": "Care, health insurance and your home",
+      "image": "session-4/en/slides/slide-25.webp",
+      "audio": "session-4/en/audio/slide-25.mp3",
+      "durationSec": 37.39,
+      "transcript": "Three things that people usually discover too late. Long-term care: National Insurance pays a care benefit at home, and your health fund's group policy adds to it. Keep that policy, and if you have an old private care policy, don't cancel it; new ones are hardly sold. Health insurance: when you retire, the employer's group policy ends, but you can usually continue with the same insurer without new medical questions if you ask in time. And your home: a reverse mortgage lets older people draw money from their home while living in it. It is expensive, but it can be a safety net."
+    },
+    {
+      "index": 26,
+      "title": "Changes to watch, 2027–2028",
+      "image": "session-4/en/slides/slide-26.webp",
+      "audio": "session-4/en/audio/slide-26.mp3",
+      "durationSec": 42.12,
+      "transcript": "A quick look ahead. The good news is already law: the tax-free part of your pension grows from 57.5% now to 62.5% next year and 67% in 2028. Tax values such as credit points stay frozen until the end of 2027, which means slightly more tax as prices rise. A government committee proposed in July to limit the tax benefits of the investment provident fund, including the tax-free pension from 60, but as of today it is only a proposal; there is no bill. We will update this slide when things change. (Presenter: check the status of this proposal before each session.)"
+    },
+    {
+      "index": 27,
+      "title": "Your action plan: start this month",
+      "image": "session-4/en/slides/slide-27.webp",
+      "audio": "session-4/en/audio/slide-27.mp3",
+      "durationSec": 35.38,
+      "transcript": "Knowledge only helps if we act on it. So here is the challenge: pick one action this month. The easiest is a ten-minute search on Har HaKesef; many people find forgotten money. Then check your beneficiaries, your fees and your investment track. If you might be owed a tax refund for 2020, the deadline is the end of this year. Once a year, do the 15-minute check-up we saw in Module 5. And from about 55, start planning retirement seriously, with a clearing-house report and a licensed adviser."
+    },
+    {
+      "index": 28,
+      "title": "Ten key takeaways and what's next",
+      "image": "session-4/en/slides/slide-28.webp",
+      "audio": "session-4/en/audio/slide-28.mp3",
+      "durationSec": 50.95,
+      "transcript": "If you remember only ten things from the whole series, remember these. It is your money and it deserves attention. The comprehensive pension fund is the right default for most people. Old products may be valuable, so never move them blindly. Fees matter a lot over time. Use your study fund and let it grow. Think twice before taking severance. Make sure your insurance fits your life. Your tax exemption is one per person, so plan it across products. Start planning retirement years ahead, not weeks. And most important: do one thing this month, and then a short check-up every year. Thank you. For those who are interested, Session 5 covers National Insurance, life events and special groups in more depth."
+    }
+  ],
+  "pptx": "session-4/en/session-4-en.pptx",
+  "pptxFileName": "Your Pension in Israel - Session 4 - Several products and your call to action (EN).pptx"
+}

@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "session-5",
+  "language": "en",
+  "title": "Session 5: Extra retirement topics",
+  "voice": "en-US-AriaNeural",
+  "generatedAt": "2026-12-11T17:04:03Z",
+  "slideWidth": 1600,
+  "slideHeight": 900,
+  "totalDurationSec": 662.9,
+  "slides": [
+    {
+      "index": 1,
+      "title": "Session 5: Extra retirement topics",
+      "image": "session-5/en/slides/slide-01.webp",
+      "audio": "session-5/en/audio/slide-01.mp3",
+      "durationSec": 23.06,
+      "transcript": "Welcome to the optional fifth session. In the core series we focused on the products. Today we look at the things around them: what the state pays and how it interacts with your fund, what happens to your pension at big life events, and the special rules for some groups. Not everything here is relevant to everyone, so feel free to ask about the parts that matter to you."
+    },
+    {
+      "index": 2,
+      "title": "Extra retirement topics",
+      "image": "session-5/en/slides/slide-02.webp",
+      "audio": "session-5/en/audio/slide-02.mp3",
+      "durationSec": 12.62,
+      "transcript": "Module 7 — Extra retirement topics\n\nOptional deep-dives for Session 5: state benefits, life events and special groups. Choose the parts that fit your audience."
+    },
+    {
+      "index": 3,
+      "title": "National Insurance old-age pension: who gets it and how much",
+      "image": "session-5/en/slides/slide-03.webp",
+      "audio": "session-5/en/audio/slide-03.mp3",
+      "durationSec": 44.11,
+      "transcript": "The state pension is the first pillar. In 2026 the basic amount is 1,838 shekels a month for a single person and 2,762 with a dependent spouse. On top of that you get 2% for every year you were insured, up to 50%, so after 25 years you reach the maximum of about 2,757 shekels. If the pension was not paid because you earned too much, you get 5% more for each year until 70. It is not taxed. But it is not automatic: National Insurance writes to you about a month before retirement age, and you must claim. If you claim late, you get only 12 months back."
+    },
+    {
+      "index": 4,
+      "title": "The income test between retirement age and 70",
+      "image": "session-5/en/slides/slide-04.webp",
+      "audio": "session-5/en/audio/slide-04.mp3",
+      "durationSec": 42.62,
+      "transcript": "The income test surprises many people. Between retirement age and 70, if you keep working with a good salary, the old-age pension is reduced or stopped. For a single person in 2026, up to about 10,100 shekels of salary you get the full pension; above about 14,400 you get nothing for now. But you don't lose it: you get 5% more later for every year it was deferred. Two pieces of good news: your pension from a pension fund is not counted at all, and from 70 there is no test. And for people with low income, the income supplement can raise the total to about 4,400 shekels for a single person."
+    },
+    {
+      "index": 5,
+      "title": "Survivors' and disability benefits: National Insurance and your fund",
+      "image": "session-5/en/slides/slide-05.webp",
+      "audio": "session-5/en/audio/slide-05.mp3",
+      "durationSec": 37.99,
+      "transcript": "When someone dies or becomes disabled, two systems can pay: National Insurance and the pension fund. They are separate, and in most cases both pay. A widow aged 50 or more receives about 1,840 shekels a month from National Insurance with no income test; for widowers there is an income test. If you are entitled to an old-age pension and a survivors' pension, you get the old-age pension plus half of the survivors' pension. One practical warning: if your fund asks you to claim from National Insurance, do it. Funds can reduce their payment if you don't."
+    },
+    {
+      "index": 6,
+      "title": "Budgetary pensions from past public-sector jobs",
+      "image": "session-5/en/slides/slide-06.webp",
+      "audio": "session-5/en/audio/slide-06.mp3",
+      "durationSec": 41.9,
+      "transcript": "Some of you started your career in the public sector: as a civil servant, a teacher, in the army or the police. Until 2002 for civil servants, and 2004 for the security services, new employees received a budgetary pension: the employer pays it directly, about 2% of the final salary for each year of service. If you served at least ten years, you have a right to a pension, which you can freeze and receive at retirement age. If you served less, you probably received severance. If you have such rights, ask the Pensions Administration for a written statement, and remember that this pension shares your one tax exemption with all your other pensions."
+    },
+    {
+      "index": 7,
+      "title": "If you can't work: claiming a disability pension from your fund",
+      "image": "session-5/en/slides/slide-07.webp",
+      "audio": "session-5/en/audio/slide-07.mp3",
+      "durationSec": 50.26,
+      "transcript": "The disability cover in your pension fund is one of its most valuable parts, and many people don't know how to use it. If you cannot work for more than 90 days because of illness or injury, you can claim. Once the claim is approved, the pension is paid from day 61, so the first payment includes back pay. The fund's doctor decides first; if you disagree, there is a medical committee, where you may appoint a doctor of your own, and then an appeals committee. While you receive a disability pension, the fund also keeps depositing for your retirement. The fund's back pay goes back to day 61 of the disability; National Insurance, by contrast, pays at most 12 months back. Three tips: claim in time, claim from National Insurance as well, and keep copies of every document."
+    },
+    {
+      "index": 8,
+      "title": "Death, beneficiaries and wills: who receives your savings",
+      "image": "session-5/en/slides/slide-08.webp",
+      "audio": "session-5/en/audio/slide-08.mp3",
+      "durationSec": 40.75,
+      "transcript": "What happens to your pension savings if you die before retirement? In a pension fund, first come the survivors: your spouse and young children receive a monthly pension. Only if there are no survivors does the money go to the beneficiaries you named, and if you named none, to your heirs. Beneficiary forms are separate for each product, and the last form counts. A will can override them only in special cases, and even then it may be disputed if the fund wasn't told while you were alive, so update the forms with each fund. The most common mistake is an ex-spouse who is still named years after a divorce. Please check your forms this month."
+    },
+    {
+      "index": 9,
+      "title": "Divorce: splitting pension savings",
+      "image": "session-5/en/slides/slide-09.webp",
+      "audio": "session-5/en/audio/slide-09.mp3",
+      "durationSec": 35.23,
+      "transcript": "Pension savings are often the biggest asset of a couple after their home. Since 2015 a law lets the fund itself split them, based on a court judgment or an approved agreement that states the separation date, the joint period and the share to transfer. In new products, the ex-spouse gets a separate account in the same fund. In old pension funds, old policies and budgetary pensions, the ex-spouse receives a share of each pension payment once the member retires. Get the wording right, register the judgment quickly, and update your beneficiaries."
+    },
+    {
+      "index": 10,
+      "title": "Career breaks: what happens to your pension",
+      "image": "session-5/en/slides/slide-10.webp",
+      "audio": "session-5/en/audio/slide-10.mp3",
+      "durationSec": 35.69,
+      "transcript": "Life has breaks: maternity leave, reserve duty, illness, unpaid leave, unemployment. During maternity leave, reserve duty and paid sick leave, deposits usually continue; check that they really arrived. During unpaid leave or unemployment, nobody deposits for you, and here is the trap: five months after the last deposit, your disability and survivors' cover ends. Before that, you can ask the fund for a temporary arrangement for up to two years, paying only for the insurance. Put a reminder in your calendar for month four."
+    },
+    {
+      "index": 11,
+      "title": "Working after retirement age",
+      "image": "session-5/en/slides/slide-11.webp",
+      "audio": "session-5/en/audio/slide-11.mp3",
+      "durationSec": 31.78,
+      "transcript": "More and more people work after retirement age. A few facts help you plan. Your employer usually must keep depositing for your pension. You can start your fund pension from 60 even if you keep working, but before retirement age it is fully taxed. At retirement age the tax exemption starts, but the fund's disability and survivors' insurance ends. And the National Insurance pension is subject to the income test until 70, with a bonus for every year it was deferred."
+    },
+    {
+      "index": 12,
+      "title": "Self-employed: the pension rules",
+      "image": "session-5/en/slides/slide-12.webp",
+      "audio": "session-5/en/audio/slide-12.mp3",
+      "durationSec": 43.32,
+      "transcript": "If you are self-employed, or both employed and self-employed, this slide is for you. Since 2017 the self-employed must deposit to a pension product: 4.45% of income up to half the average wage and 12.55% of the part up to the average wage, about 14,000 shekels a year at most. If you don't, you get a warning and then a fine, but the real cost is having no pension and no disability cover. The tax benefits are generous: a deduction and a credit on up to 16.5% of income, plus a deduction for a study fund. And remember that a provident fund has no disability insurance; a comprehensive pension fund does."
+    },
+    {
+      "index": 13,
+      "title": "Olim from the former USSR: closing the pension gap",
+      "image": "session-5/en/slides/slide-13.webp",
+      "audio": "session-5/en/audio/slide-13.mp3",
+      "durationSec": 36.58,
+      "transcript": "Many immigrants from the former Soviet Union arrived in their thirties or forties, and in the 1990s many worked for years without any pension deposits; the pension became mandatory for all employees only in 2008. The chart shows why this matters: with the same salary and the same fund, twenty years of deposits give about half of what thirty years give, because of compound growth. The gap can be narrowed: check that every job deposits, add voluntary deposits with the tax credit, use the study fund and the investment provident fund, and claim any foreign pension you are entitled to."
+    },
+    {
+      "index": 14,
+      "title": "Pensions from the former USSR: what Israel's agreements cover",
+      "image": "session-5/en/slides/slide-14.webp",
+      "audio": "session-5/en/audio/slide-14.mp3",
+      "durationSec": 42.0,
+      "transcript": "Many of you, or your parents, worked in the Soviet Union. Israel has a social-security agreement with Russia, in force since 2017. Under it, Russia pays a pension for work on Russian territory, including Soviet years in the RSFSR, and you claim it through National Insurance. Years worked in Ukraine, Belarus, Central Asia, the Caucasus or the Baltic states are not covered, because Israel has no agreement with those countries; you have to deal with their own rules. Since 2022 many people have had trouble receiving Russian pensions because of sanctions; the situation keeps changing, so check the latest before you plan on it."
+    },
+    {
+      "index": 15,
+      "title": "Moving abroad: what happens to your Israeli savings",
+      "image": "session-5/en/slides/slide-15.webp",
+      "audio": "session-5/en/audio/slide-15.mp3",
+      "durationSec": 43.25,
+      "transcript": "Some people ask: if I move abroad, can I take my pension money? The answer is no: the money stays in your fund, and taking it out early costs at least 35% tax; since October 2026 the fund must also call you and get your explicit confirmation first. Severance and a liquid study fund are different, but even there, think before you take them. The real risk is insurance: five months after your last deposit, the disability and survivors' cover ends. Before you go, arrange insurance, update your beneficiaries and contact details, and check your tax and National Insurance status. Your Israeli pensions can be paid abroad later."
+    },
+    {
+      "index": 16,
+      "title": "Women and pensions: the gap",
+      "image": "session-5/en/slides/slide-16.webp",
+      "audio": "session-5/en/audio/slide-16.mp3",
+      "durationSec": 29.57,
+      "transcript": "Here is a fact many people don't know: women who have stopped working receive pensions about one third lower than men's, about 5,500 shekels a month against about 8,200. The reasons add up: lower wages, more part-time work, career breaks, an earlier retirement age, and a longer life, which means the same savings must last longer. Fewer women than men receive any pension at all. The next slide shows what can be done about it."
+    },
+    {
+      "index": 17,
+      "title": "Women: retirement age and what to do",
+      "image": "session-5/en/slides/slide-17.webp",
+      "audio": "session-5/en/audio/slide-17.mp3",
+      "durationSec": 34.49,
+      "transcript": "Women's retirement age is rising gradually: from 62 for women born up to 1959 to 65 for women born in 1970 or later. Check yours on the full table in Session 1. To narrow the pension gap: make sure deposits continue during maternity leave, arrange insurance before unpaid leave, know your survivors' rights in your spouse's fund, and in a divorce, split the pension savings properly. And remember that a woman can choose to keep working until 67; the employer cannot force her to retire earlier."
+    },
+    {
+      "index": 18,
+      "title": "Where to get help, and thank you",
+      "image": "session-5/en/slides/slide-18.webp",
+      "audio": "session-5/en/audio/slide-18.mp3",
+      "durationSec": 37.68,
+      "transcript": "We have reached the end of the series. Nobody expects you to remember every rule. What matters is that you know where to look and which questions to ask. Har HaKesef and the clearing-house report show you everything you have. Har HaBituach shows your insurance. National Insurance and Kol Zchut explain your rights. The regulator handles complaints about funds and insurers, and the Tax Authority handles refunds and your exemption. For big decisions, use a licensed adviser and ask how they are paid. Thank you all for your attention and your questions."
+    }
+  ],
+  "pptx": "session-5/en/session-5-en.pptx",
+  "pptxFileName": "Your Pension in Israel - Session 5 - Extra retirement topics (EN).pptx"
+}

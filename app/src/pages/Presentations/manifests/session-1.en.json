@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "session-1",
+  "language": "en",
+  "title": "Your Pension in Israel",
+  "voice": "en-US-AriaNeural",
+  "generatedAt": "2026-12-11T17:00:05Z",
+  "slideWidth": 1600,
+  "slideHeight": 900,
+  "totalDurationSec": 811.3,
+  "slides": [
+    {
+      "index": 1,
+      "title": "Your Pension in Israel",
+      "image": "session-1/en/slides/slide-01.webp",
+      "audio": "session-1/en/audio/slide-01.mp3",
+      "durationSec": 32.57,
+      "transcript": "Welcome everyone. This is the first of five sessions about the money that is put aside for you every month, mostly through your payslip. Most of us see these deductions every month but never really look at them. By the end of the series you should understand what products you have, what they cost you, how they are taxed and what choices you will face, especially around retirement. Today we start with the basics. You do not need any financial background. Every term we use will be explained in plain words."
+    },
+    {
+      "index": 2,
+      "title": "Why this deserves an hour of your attention",
+      "image": "session-1/en/slides/slide-02.webp",
+      "audio": "session-1/en/audio/slide-02.mp3",
+      "durationSec": 35.71,
+      "transcript": "Think about it as a long journey: about forty years of saving and then twenty or thirty years of living from those savings. The money that comes off your payslip every month is not a tax; it is your own money, and the employer adds even more on top. Because it is invested for decades, small things add up: a fraction of a percent in fees, or a lump sum taken out when you change jobs, can mean hundreds of thousands of shekels less at retirement. We will show real examples with numbers later. Our goal today is that you can read your own statements and ask the right questions."
+    },
+    {
+      "index": 3,
+      "title": "What we will cover",
+      "image": "session-1/en/slides/slide-03.webp",
+      "audio": "session-1/en/audio/slide-03.mp3",
+      "durationSec": 49.06,
+      "transcript": "Here is the map of our journey, in five sessions. Today, in Session 1, we learn the basics, because without a few key words nothing else makes sense. In Session 2 we go through the pension products one by one. Session 3 covers the savings products and then puts all the products side by side. Session 4 is about the very common situation of having several products from different jobs, and ends with a call to action: the decisions around retirement and what you can do right away. Session 5 is optional, with extra topics such as National Insurance, life events like divorce or career breaks, and special groups such as the self-employed, immigrants and women. For each product we ask the same seven questions, so you can compare them easily."
+    },
+    {
+      "index": 4,
+      "title": "Before we start",
+      "image": "session-1/en/slides/slide-04.webp",
+      "audio": "session-1/en/audio/slide-04.mp3",
+      "durationSec": 29.9,
+      "transcript": "A short but important note. Everything here is general information about how the system works. Your own product may have special terms, especially if it is old. The numbers are the ones in force in 2026; some of them change every January. And whenever we show returns, remember they describe the past, not the future. For a big decision, such as moving an old policy or taking a lump sum, it is worth paying for independent advice."
+    },
+    {
+      "index": 5,
+      "title": "The basics everyone needs",
+      "image": "session-1/en/slides/slide-05.webp",
+      "audio": "session-1/en/audio/slide-05.mp3",
+      "durationSec": 3.53,
+      "transcript": "Module 1 — The basics everyone needs"
+    },
+    {
+      "index": 6,
+      "title": "Three sources of income in retirement (\"three pillars\")",
+      "image": "session-1/en/slides/slide-06.webp",
+      "audio": "session-1/en/audio/slide-06.mp3",
+      "durationSec": 45.77,
+      "transcript": "Retirement income in Israel stands on three legs. The first is the state: National Insurance pays an old-age pension to almost everyone who reaches retirement age. In 2026 the basic amount for a single person is about 1,840 shekels, plus up to 50% more depending on how many years you were insured. That is a floor, not a living. The second leg, and the main one for most people, is the workplace pension: the money you and your employer deposit by law every month. The third leg is personal savings, such as the study fund and other savings. Today we focus on the second and third legs, the products sold by private pension companies and insurers."
+    },
+    {
+      "index": 7,
+      "title": "Words you will hear (1/2)",
+      "image": "session-1/en/slides/slide-07.webp",
+      "audio": "session-1/en/audio/slide-07.mp3",
+      "durationSec": 49.66,
+      "transcript": "Let's build a small dictionary. A pension, or annuity, is simply a monthly payment for life. Deposits are what goes in each month. The accumulation, or balance, is what you have now. The managing company is whoever runs your product. Management fees are the price. Remember there are two kinds: a percentage of every deposit, and a percentage of everything you have accumulated. The investment track is how your money is invested. Inside a pension account there are two kinds of money: benefits, which build your pension, and severance, which replaces the severance pay your employer would owe you. Finally, the conversion coefficient is the number that turns your savings into a monthly pension. We will come back to every one of these."
+    },
+    {
+      "index": 8,
+      "title": "Words you will hear (2/2)",
+      "image": "session-1/en/slides/slide-08.webp",
+      "audio": "session-1/en/audio/slide-08.mp3",
+      "durationSec": 50.16,
+      "transcript": "A few more words. Liquidity means access: can I take my money now, and at what cost? A lump sum is taking money in one go; commutation is a specific way to swap part of a future pension for cash at retirement. Retirement age is the legal age: 67 for men, and between 62 and 65 for women depending on year of birth. A qualifying pension is the tax term for a pension from these products; part of it becomes tax-free at retirement age. Fixing of rights is the form where you divide that tax exemption. Real return is the return after inflation, which is what really matters. And Har HaKesef and the Mislaka are the official tools to find all your products. Keep this page; we will keep using these words."
+    },
+    {
+      "index": 9,
+      "title": "From payslip to pension: who pays what",
+      "image": "session-1/en/slides/slide-09.webp",
+      "audio": "session-1/en/audio/slide-09.mp3",
+      "durationSec": 41.02,
+      "transcript": "Here is where the money comes from. Every month at least 18.5% of your salary goes into a pension product: 6% from you, 6.5% from your employer for your pension, and 6% from your employer for severance. Many employers pay severance at 8.33%, which is a full month's salary per year of work. If your contract includes a study fund, there are another 10%: 2.5% from you and 7.5% from the employer. So when you look at your payslip, remember that the employer's part, which you don't see as a deduction, is bigger than yours. This is part of your pay."
+    },
+    {
+      "index": 10,
+      "title": "Example: what goes in every month on a salary of NIS 15,000",
+      "image": "session-1/en/slides/slide-10.webp",
+      "audio": "session-1/en/audio/slide-10.mp3",
+      "durationSec": 44.57,
+      "transcript": "Let's make it concrete. On a salary of 15,000 shekels, 2,775 shekels a month go into the pension product and 1,500 into the study fund, if you have one. That is 4,275 shekels every month, more than 51,000 a year. Of this, only 1,275 comes out of your own pocket; 3,000 comes from your employer. And because you save for retirement, the state gives you a tax credit, about 238 shekels a month in this example. So for every shekel you put in, more than three shekels are saved for you. That is why it pays to make sure this money is well managed."
+    },
+    {
+      "index": 11,
+      "title": "The mandatory pension law in a nutshell",
+      "image": "session-1/en/slides/slide-11.webp",
+      "audio": "session-1/en/audio/slide-11.mp3",
+      "durationSec": 51.26,
+      "transcript": "Pension saving is not optional. Since 2008 an extension order makes pension saving mandatory for every employee, and since 2017 the rates are 6% from you, 6.5% for your pension from the employer, and 6% for severance. The law requires deposits at least on salary up to the average wage, but most employers deposit on the full salary. Check your contract. If you join a new employer and you already have a pension product, deposits start from day one, even if they are paid later. If you never had one, you may wait up to six months. One important right: you choose the product and the company, not your employer. If you don't choose, your money goes to a default fund chosen by the regulator, which is usually a good, cheap option."
+    },
+    {
+      "index": 12,
+      "title": "Three \"buckets\" inside every pension account",
+      "image": "session-1/en/slides/slide-12.webp",
+      "audio": "session-1/en/audio/slide-12.mp3",
+      "durationSec": 40.15,
+      "transcript": "This is one of the most important slides. Your pension account is like a cupboard with three drawers. The first two, employee benefits and employer benefits, are locked for your pension. You can't take them out as cash before retirement without paying a heavy 35% tax, except in special cases. The third drawer is severance. When you leave a job you are usually allowed to take it out, and up to a ceiling it is tax-free. But anything you take out now will not be there to pay your pension later, and it can also reduce your tax exemption at retirement. We will look at that decision in detail in Module 5."
+    },
+    {
+      "index": 13,
+      "title": "Section 14: what it means for your severance",
+      "image": "session-1/en/slides/slide-13.webp",
+      "audio": "session-1/en/audio/slide-13.mp3",
+      "durationSec": 45.17,
+      "transcript": "In the past, severance was paid by the employer only when you were dismissed, based on your last salary. Section 14 of the Severance Pay Law changed this. Under it, the monthly severance deposits replace severance pay, and in return the money belongs to you even if you resign. With 8.33% you have a full month's salary for every year; with 6% you have about 72% of it, and if you are dismissed, the employer must pay the other 28%, based on your last salary. The trade-off: if your salary went up a lot over the years, the deposits are based on what you actually earned each month, not on your last salary. Look for the words \"Section 14\" in your contract."
+    },
+    {
+      "index": 14,
+      "title": "Tax at three moments: deposit, growth, withdrawal",
+      "image": "session-1/en/slides/slide-14.webp",
+      "audio": "session-1/en/audio/slide-14.mp3",
+      "durationSec": 39.07,
+      "transcript": "To understand tax, think of three moments. When money goes in: is there a tax benefit? While it grows: are the gains taxed each year? When it comes out: do you pay tax then? Pension products get help at the first two moments, and partly at the third if you take a monthly pension. The study fund is the champion: tax benefit going in, no tax while growing, and no tax coming out after six years. The investment provident fund and savings policy give no benefit going in, but you only pay tax when you take money out, on the real gain. We will go through each in detail."
+    },
+    {
+      "index": 15,
+      "title": "The product map: who offers what",
+      "image": "session-1/en/slides/slide-15.webp",
+      "audio": "session-1/en/audio/slide-15.mp3",
+      "durationSec": 39.98,
+      "transcript": "Here is the whole family on one page. On the left, pension products: their purpose is to pay you a monthly pension for life. These receive the mandatory 18.5%. In the middle, savings products: they are more flexible, you can take a lump sum, and some have great tax benefits. On the right, legacy products: they are closed to new members, but many of you who started working in the 1980s and 1990s may still hold them, and some carry terms that are much better than anything sold today. Notice that the same company can sell several of these; what matters is the type of product, not the brand name."
+    },
+    {
+      "index": 16,
+      "title": "Which products might you have? It depends on when you started",
+      "image": "session-1/en/slides/slide-16.webp",
+      "audio": "session-1/en/audio/slide-16.mp3",
+      "durationSec": 42.02,
+      "transcript": "The Israeli system changed many times, and rules are often frozen at the date you joined. If you started working in the 1980s, you may have a managers' insurance policy with a guaranteed return, or membership in an old pension fund that promises a pension based on your salary. If you joined in the 1990s or early 2000s, you may have a policy with a guaranteed conversion coefficient; we will see why that is valuable. Since 2008 everyone has a mandatory pension, and since 2013 new policies no longer guarantee the coefficient. The lesson: before moving or closing any old product, find out which generation it belongs to."
+    },
+    {
+      "index": 17,
+      "title": "Retirement age in Israel",
+      "image": "session-1/en/slides/slide-17.webp",
+      "audio": "session-1/en/audio/slide-17.mp3",
+      "durationSec": 34.32,
+      "transcript": "Retirement age matters for three things: the state pension, the tax exemption on your pension, and your employer's right to retire you. For men it is 67. For women it is rising gradually from 62 to 65 by year of birth; women born in 1970 or later retire at 65. Note that you can start a monthly pension from your pension fund as early as 60, but the tax exemption and the state pension only start at the legal age. And at 70 the state pension is paid in full even if you keep working."
+    },
+    {
+      "index": 18,
+      "title": "Early, on-time or late: the retirement timeline",
+      "image": "session-1/en/slides/slide-18.webp",
+      "audio": "session-1/en/audio/slide-18.mp3",
+      "durationSec": 44.38,
+      "transcript": "Let's look at the three options. Early retirement means starting your pension between 60 and the legal age. It's possible, but the pension is calculated for more years, so it is smaller for life; there's no tax exemption until the legal age; and there's no state pension yet, so you need a bridge, usually from your study fund or severance money. On-time retirement is the standard case: tax exemption, state pension, and the fixing-of-rights form. Late retirement means you keep working or simply delay: your savings keep growing, the pension is calculated for fewer years, and the state adds 5% to its pension for every year you defer up to 70. We will see these options per product."
+    },
+    {
+      "index": 19,
+      "title": "How savings become a monthly pension",
+      "image": "session-1/en/slides/slide-19.webp",
+      "audio": "session-1/en/audio/slide-19.mp3",
+      "durationSec": 41.66,
+      "transcript": "This is the key formula of retirement. You take the money you saved and divide it by a number called the conversion coefficient. If you have one and a half million shekels and the coefficient is 200, your pension is 7,500 shekels a month for life. The coefficient depends on how long you are expected to live, so it is lower if you retire later and higher for women, who live longer on average. It also goes up if you want your spouse to keep receiving a pension after your death, or if you want a guaranteed minimum number of payments. Some old insurance policies fixed this number decades ago at much lower levels, which is why they can be very valuable."
+    },
+    {
+      "index": 20,
+      "title": "Session 1 recap and what's next",
+      "image": "session-1/en/slides/slide-20.webp",
+      "audio": "session-1/en/audio/slide-20.mp3",
+      "durationSec": 51.34,
+      "transcript": "Let's recap the five ideas from today. First, retirement income comes from three sources: the state, your pension savings through work, and whatever you save yourself. Second, at least 18.5 percent of your salary goes into a pension product every month, and most of it is paid by your employer. Third, every pension account has three buckets, and Section 14 decides whether the severance part stays yours when you leave a job. Fourth, the tax system helps you at three moments: when you deposit, while the money grows, and when you receive your pension. Fifth, retirement age and the conversion coefficient decide how your savings turn into a monthly pension. Next time we open each pension product one by one. Please bring your annual statement; it makes everything much more concrete."
+    }
+  ],
+  "pptx": "session-1/en/session-1-en.pptx",
+  "pptxFileName": "Your Pension in Israel - Session 1 - The basics (EN).pptx"
+}
