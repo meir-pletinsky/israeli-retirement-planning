@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useFolderSync } from "../../app/folderSync";
 import { useProfile } from "../../app/ProfileContext";
 import { useWhatIfDraft } from "../../app/whatIfDraft";
+import { FeedbackLink } from "../../components/FeedbackLink";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { LogoMark } from "../../components/LogoMark";
 import { SyncPromptDialog } from "../../components/SyncPromptDialog";
@@ -105,6 +106,7 @@ export function Welcome() {
         </div>
         <GetStartedFlow id={GET_STARTED_ID} />
         <FastTrackCard />
+        <FeedbackLink variant="footer" />
       </div>
       <Toast message={toast} tone={toastTone} onClear={() => setToast(null)} />
       <SyncPromptDialog />

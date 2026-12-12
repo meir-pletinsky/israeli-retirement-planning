@@ -106,6 +106,15 @@ describe("AppShell — home link and build info", () => {
     expect(await screen.findByText(/built \u2066\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}\u2069/)).toBeInTheDocument();
     expect(screen.getByText(/^Version [0-9a-f]{7}$|^Development build$/)).toBeInTheDocument();
   });
+
+  it("shows a visible feedback email link with mailto subject and categories", async () => {
+    renderShell("/dashboard");
+
+    const link = await screen.findByRole("link", { name: "feedback@gimlai.app" });
+    const href = link.getAttribute("href") ?? "";
+    expect(href).toMatch(/^mailto:feedback@gimlai\.app\?subject=.*&body=/);
+    expect(decodeURIComponent(href)).toContain("Bug / Suggestion / Question");
+  });
 });
 
 describe("AppShell — privacy banner", () => {

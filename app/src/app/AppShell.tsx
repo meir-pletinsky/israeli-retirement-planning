@@ -6,6 +6,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { BackupFolderNotice } from "../components/BackupFolderNotice";
 import { BackupReminder } from "../components/BackupReminder";
 import { BuildInfo } from "../components/BuildInfo";
+import { FeedbackLink } from "../components/FeedbackLink";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { LogoMark } from "../components/LogoMark";
 import { PrivacyBanner } from "../components/PrivacyBanner";
@@ -97,6 +98,7 @@ export function AppShell() {
           <BackupReminder />
           <Outlet />
           <BuildInfo />
+          <FeedbackLink variant="footer" />
         </main>
       </div>
 

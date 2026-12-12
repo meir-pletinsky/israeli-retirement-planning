@@ -28,6 +28,7 @@ import { useLatestUsdIlsRate } from "../app/useLatestUsdIlsRate";
 import { usePersistenceStatus } from "../app/usePersistenceStatus";
 import { BackupFolderCard } from "../components/BackupFolderCard";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { FeedbackLink } from "../components/FeedbackLink";
 import { CheckboxField } from "../components/fields/CheckboxField";
 import { ImportPreviewDialog } from "../components/ImportPreviewDialog";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
@@ -378,6 +379,8 @@ export function Settings() {
           setToast(message);
         }}
       />
+
+      <FeedbackLink variant="card" />
 
       {pendingImport && (
         <ImportPreviewDialog
