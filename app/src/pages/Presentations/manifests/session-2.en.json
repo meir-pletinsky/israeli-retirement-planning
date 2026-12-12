@@ -4,10 +4,10 @@
   "language": "en",
   "title": "Session 2: Pension products",
   "voice": "en-US-AriaNeural",
-  "generatedAt": "2026-12-11T17:01:04Z",
+  "generatedAt": "2026-12-12T15:18:41Z",
   "slideWidth": 1600,
   "slideHeight": 900,
-  "totalDurationSec": 1550.48,
+  "totalDurationSec": 1390.76,
   "slides": [
     {
       "index": 1,
@@ -30,32 +30,32 @@
       "title": "At a glance: the \"default\" pension product for most employees (part 1 of 2)",
       "image": "session-2/en/slides/slide-03.webp",
       "audio": "session-2/en/audio/slide-03.mp3",
-      "durationSec": 55.56,
-      "transcript": "The new comprehensive pension fund is where most employees in Israel save, and since 1995 it is the main product. \"Comprehensive\" means it combines three things in one: savings for your old-age pension, insurance if you become disabled, and insurance for your family if you die before retirement. Two features make it special. First, the state guarantees a 5.15% real return on 30% of the fund's assets, a benefit no other product sold today has. Second, it is the cheapest product: average fees are about one and a half percent of deposits and 0.15% of savings a year. The trade-offs: there is a monthly deposit ceiling, and because members share risks, the fund can adjust pensions a little up or down. This is called actuarial balancing, and in recent years it has usually been a fraction of a percent a year."
+      "durationSec": 46.37,
+      "transcript": "The new comprehensive pension fund is where most employees in Israel save, and since 1995 it is the main product. \"Comprehensive\" means it combines three things in one: savings for your old-age pension, insurance if you become disabled, and insurance for your family if you die before retirement. Two features make it special. First, the state guarantees a 5.15% real return on 30% of the fund's assets, a benefit no other product sold today has. Second, it is the cheapest product: average fees are about one and a half percent of deposits and 0.15% of savings a year. And if you don't choose a fund yourself, the law sends you to a default fund with capped fees."
     },
     {
       "index": 4,
       "title": "At a glance: the \"default\" pension product for most employees (part 2 of 2)",
       "image": "session-2/en/slides/slide-04.webp",
       "audio": "session-2/en/audio/slide-04.mp3",
-      "durationSec": 55.56,
-      "transcript": "The new comprehensive pension fund is where most employees in Israel save, and since 1995 it is the main product. \"Comprehensive\" means it combines three things in one: savings for your old-age pension, insurance if you become disabled, and insurance for your family if you die before retirement. Two features make it special. First, the state guarantees a 5.15% real return on 30% of the fund's assets, a benefit no other product sold today has. Second, it is the cheapest product: average fees are about one and a half percent of deposits and 0.15% of savings a year. The trade-offs: there is a monthly deposit ceiling, and because members share risks, the fund can adjust pensions a little up or down. This is called actuarial balancing, and in recent years it has usually been a fraction of a percent a year."
+      "durationSec": 42.24,
+      "transcript": "Now the limitations. First, there is a monthly deposit ceiling: in 2026 only about 5,645 shekels a month can go into this fund, and the rest goes to other products, such as the general pension fund we will meet later in this session. Second, because members share risks, the fund can adjust pensions a little up or down. This is called actuarial balancing, and in recent years it has usually been a fraction of a percent a year. Third, survivors' pensions go to your spouse and children as the fund's rules define them. You can't simply choose who receives them; the beneficiaries you name get the money only if there are no survivors."
     },
     {
       "index": 5,
       "title": "Built-in insurance: disability and survivors (part 1 of 2)",
       "image": "session-2/en/slides/slide-05.webp",
       "audio": "session-2/en/audio/slide-05.mp3",
-      "durationSec": 56.02,
-      "transcript": "Here is what the insurance part gives you. If illness or an accident leaves you unable to work for more than 90 days in a row, the fund pays you a monthly disability pension of up to 75% of your insured salary, counted from day 61, and it keeps depositing into your pension account as if you were still working, so you don't lose your old-age pension. If you die before retirement, your spouse gets a pension for life and your children until 21. On a salary of 15,000 that is 9,000 a month for the spouse and 6,000 for the children together. Notice: these amounts don't depend on how much you have saved, so a young member with a small balance still has full cover. You can adjust the cover with insurance tracks. A single person with no children may not need survivors' cover. And remember: if you stop depositing, cover ends after 5 months unless you extend it."
+      "durationSec": 42.43,
+      "transcript": "Here is what the insurance part gives you. If illness or an accident leaves you unable to work for more than 90 days in a row, the fund pays you a monthly disability pension of up to 75% of your insured salary, counted from day 61, and it keeps depositing into your pension account as if you were still working, so you don't lose your old-age pension. If you die before retirement, your spouse gets a pension for life and your children until 21. On a salary of 15,000 that is 9,000 a month for the spouse and 6,000 for the children together. Notice: these amounts don't depend on how much you have saved, so a young member with a small balance still has full cover."
     },
     {
       "index": 6,
       "title": "Built-in insurance: disability and survivors (part 2 of 2)",
       "image": "session-2/en/slides/slide-06.webp",
       "audio": "session-2/en/audio/slide-06.mp3",
-      "durationSec": 56.02,
-      "transcript": "Here is what the insurance part gives you. If illness or an accident leaves you unable to work for more than 90 days in a row, the fund pays you a monthly disability pension of up to 75% of your insured salary, counted from day 61, and it keeps depositing into your pension account as if you were still working, so you don't lose your old-age pension. If you die before retirement, your spouse gets a pension for life and your children until 21. On a salary of 15,000 that is 9,000 a month for the spouse and 6,000 for the children together. Notice: these amounts don't depend on how much you have saved, so a young member with a small balance still has full cover. You can adjust the cover with insurance tracks. A single person with no children may not need survivors' cover. And remember: if you stop depositing, cover ends after 5 months unless you extend it."
+      "durationSec": 42.72,
+      "transcript": "You can adjust the cover with insurance tracks. The default track gives 75% disability cover and 100% survivors' cover; if you choose less, more of each deposit goes to your savings. A single person with no children may not need survivors' cover, and can waive it for up to 24 months at a time, then renew the waiver. Illnesses you already had when you joined are not covered during your first 5 years of membership. And remember: if you stop depositing, for example between jobs, cover ends after 5 months unless you extend it. A \"temporary risk\" arrangement, paid from your savings, can keep it going for up to 24 months in total."
     },
     {
       "index": 7,
@@ -86,48 +86,48 @@
       "title": "How the money is invested, and what it earned (part 1 of 2)",
       "image": "session-2/en/slides/slide-10.webp",
       "audio": "session-2/en/audio/slide-10.mp3",
-      "durationSec": 57.43,
-      "transcript": "How is your pension money invested? Unless you choose otherwise, you are in an age-dependent track: while you are under 50, more of your money is in shares, which go up and down but grow more over time. As you get closer to retirement, the fund automatically moves you to safer investments. In addition, the state guarantees a real return of 5.15% on 30% of the fund's assets. Results have been good: in four of the last five years pension funds earned about 11 to 17.5 percent. 2022 was the exception, with a loss of about 5%, which became a real loss of about 10% because inflation was high that year. Over the five years the average fund grew about 65%, against inflation of about 18%. Remember the gap between funds: over five years the best fund made about 19 percentage points more than the weakest."
+      "durationSec": 34.68,
+      "transcript": "How is your pension money invested? Unless you choose otherwise, you are in an age-dependent track: while you are under 50, more of your money is in shares, which go up and down but grow more over time. As you get closer to retirement, the fund automatically moves you to safer investments. You can also choose other tracks, for example shares, an S&P 500 index track, bonds or a Jewish-law track. In addition, the state guarantees a real return of 5.15% on 30% of the fund's assets."
     },
     {
       "index": 11,
       "title": "How the money is invested, and what it earned (part 2 of 2)",
       "image": "session-2/en/slides/slide-11.webp",
       "audio": "session-2/en/audio/slide-11.mp3",
-      "durationSec": 57.43,
-      "transcript": "How is your pension money invested? Unless you choose otherwise, you are in an age-dependent track: while you are under 50, more of your money is in shares, which go up and down but grow more over time. As you get closer to retirement, the fund automatically moves you to safer investments. In addition, the state guarantees a real return of 5.15% on 30% of the fund's assets. Results have been good: in four of the last five years pension funds earned about 11 to 17.5 percent. 2022 was the exception, with a loss of about 5%, which became a real loss of about 10% because inflation was high that year. Over the five years the average fund grew about 65%, against inflation of about 18%. Remember the gap between funds: over five years the best fund made about 19 percentage points more than the weakest."
+      "durationSec": 33.91,
+      "transcript": "So what did pension funds earn? Results have been good: in four of the last five years pension funds earned about 11 to 17.5 percent. 2022 was the exception, with a loss of about 5%, which became a real loss of about 10% because inflation was high that year. Over the five years the average fund grew about 65%, against inflation of about 18%. Remember the gap between funds: over five years the best fund made about 19 percentage points more than the weakest."
     },
     {
       "index": 12,
       "title": "Liquidity: when can you use the money? (part 1 of 2)",
       "image": "session-2/en/slides/slide-12.webp",
       "audio": "session-2/en/audio/slide-12.mp3",
-      "durationSec": 50.52,
-      "transcript": "The rule of thumb: pension money is locked for your monthly pension. You can start that pension at 60, but it will be smaller for life, and taxed without the exemption until you reach legal retirement age. From 60 you may also take as cash whatever is above what you need to secure the minimum pension, about 5,300 shekels a month in 2026, counting your pensions from funds, insurers and employers, but not National Insurance. Severance money can usually be taken when you leave a job. There are special cases for severe illness and very low income. Anything else costs 35% tax, which is almost always a bad deal. If you retire late, your savings keep growing and your pension is higher; but check with your fund what happens to your insurance cover."
+      "durationSec": 39.46,
+      "transcript": "The rule of thumb: pension money is locked for your monthly pension. You can start that pension early, from 60; we look at this on the next slide. From 60 you may also take as cash whatever is above what you need to secure the minimum pension, about 5,300 shekels a month in 2026, counting your pensions from funds, insurers and employers, but not National Insurance. Severance money can usually be taken when you leave a job. There are special cases for severe illness and very low income. Anything else costs 35% tax, which is almost always a bad deal."
     },
     {
       "index": 13,
       "title": "Liquidity: when can you use the money? (part 2 of 2)",
       "image": "session-2/en/slides/slide-13.webp",
       "audio": "session-2/en/audio/slide-13.mp3",
-      "durationSec": 50.52,
-      "transcript": "The rule of thumb: pension money is locked for your monthly pension. You can start that pension at 60, but it will be smaller for life, and taxed without the exemption until you reach legal retirement age. From 60 you may also take as cash whatever is above what you need to secure the minimum pension, about 5,300 shekels a month in 2026, counting your pensions from funds, insurers and employers, but not National Insurance. Severance money can usually be taken when you leave a job. There are special cases for severe illness and very low income. Anything else costs 35% tax, which is almost always a bad deal. If you retire late, your savings keep growing and your pension is higher; but check with your fund what happens to your insurance cover."
+      "durationSec": 29.38,
+      "transcript": "When should your pension start? If you start it early, from 60, it will be smaller for life, and it is taxed without the exemption until you reach legal retirement age. The fund's disability pension also can't be paid together with an old-age pension. At legal retirement age you get the standard pension, with the tax exemption. If you retire late, your savings keep growing and your pension is higher; but check with your fund what happens to your insurance cover."
     },
     {
       "index": 14,
       "title": "At retirement: your choices and the tax (part 1 of 2)",
       "image": "session-2/en/slides/slide-14.webp",
       "audio": "session-2/en/audio/slide-14.mp3",
-      "durationSec": 59.52,
-      "transcript": "Retirement day is decision day. You choose how much of your pension your spouse will keep receiving after your death, at least 30% and up to 100%. You can choose a guaranteed period, so that if you die early your heirs receive the remaining payments. You can commute part of the pension into a lump sum. Each choice changes the coefficient: in this real example from one fund, the same million shekels gives about 5,600 shekels a month with minimal options, or about 4,900 with full spouse protection and 20 guaranteed years. There is no right answer; it depends on your family and health. Then comes tax: from legal retirement age, up to about 5,400 shekels of pension a month is tax-free in 2026, rising to about 6,300 from 2028. You decide how to use this exemption on form 161D; we will see this in Module 5."
+      "durationSec": 40.1,
+      "transcript": "Retirement day is decision day. You choose how much of your pension your spouse will keep receiving after your death, at least 30% and up to 100%. You can choose a guaranteed period, so that if you die early your heirs receive the remaining payments. You can commute part of the pension into a lump sum. Each choice changes the coefficient: in this real example from one fund, the same million shekels gives about 5,600 shekels a month with minimal options, or about 4,900 with full spouse protection and 20 guaranteed years. There is no right answer; it depends on your family and health."
     },
     {
       "index": 15,
       "title": "At retirement: your choices and the tax (part 2 of 2)",
       "image": "session-2/en/slides/slide-15.webp",
       "audio": "session-2/en/audio/slide-15.mp3",
-      "durationSec": 59.52,
-      "transcript": "Retirement day is decision day. You choose how much of your pension your spouse will keep receiving after your death, at least 30% and up to 100%. You can choose a guaranteed period, so that if you die early your heirs receive the remaining payments. You can commute part of the pension into a lump sum. Each choice changes the coefficient: in this real example from one fund, the same million shekels gives about 5,600 shekels a month with minimal options, or about 4,900 with full spouse protection and 20 guaranteed years. There is no right answer; it depends on your family and health. Then comes tax: from legal retirement age, up to about 5,400 shekels of pension a month is tax-free in 2026, rising to about 6,300 from 2028. You decide how to use this exemption on form 161D; we will see this in Module 5."
+      "durationSec": 47.09,
+      "transcript": "Then comes tax. Your pension counts as income for tax purposes, but from legal retirement age you get an exemption: up to about 5,400 shekels a month is tax-free in 2026, rising to about 6,300 from 2028. For example, on a pension of 8,000 shekels at 67, about 5,400 is tax-free and only the remaining 2,600 or so is taxed, at your income-tax rate. You decide how to use this exemption, on the monthly pension, on lump sums or on both, on form 161D; we will see this in Module 5. And after retirement the pension is linked to the price index and adjusted each year by the pensioners' investment results."
     },
     {
       "index": 16,
