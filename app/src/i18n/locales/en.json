@@ -84,6 +84,17 @@
     "settings": "Settings",
     "demo": "Demo"
   },
+  "feedback": {
+    "title": "Feedback",
+    "description": "Found a bug, have a suggestion, or want to ask a question? Email {{email}} or copy the address if you don't have a mail app configured in your browser.",
+    "footerLabel": "Feedback:",
+    "sendButton": "Send feedback",
+    "copyEmail": "Copy email",
+    "copied": "Copied",
+    "copyEmailAria": "Copy {{email}}",
+    "emailSubject": "Israeli Retirement Planning — Feedback",
+    "emailBody": "Category (keep one): Bug / Suggestion / Question\n\nPage: {{page}}\nVersion: {{version}}\n\nDetails:\n"
+  },
   "presentations": {
     "title": "Education",
     "intro": "A five-session narrated course on Israeli pension and savings products, in English, Russian and Hebrew.",
