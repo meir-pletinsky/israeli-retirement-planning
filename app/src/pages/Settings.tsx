@@ -163,6 +163,7 @@ export function Settings() {
           <li>{t("privacy.section.rates")}</li>
           <li>{t("privacy.section.cpi")}</li>
           <li>{t("privacy.section.stocks")}</li>
+          <li>{t("privacy.section.analytics")}</li>
           <li>{t("privacy.section.files")}</li>
           {folderSync.supported && <li>{t("privacy.section.folder")}</li>}
         </ul>
