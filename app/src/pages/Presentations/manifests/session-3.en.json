@@ -4,10 +4,10 @@
   "language": "en",
   "title": "Session 3: Savings products and comparisons",
   "voice": "en-US-AriaNeural",
-  "generatedAt": "2026-12-11T17:02:11Z",
+  "generatedAt": "2026-12-12T15:25:48Z",
   "slideWidth": 1600,
   "slideHeight": 900,
-  "totalDurationSec": 992.41,
+  "totalDurationSec": 960.06,
   "slides": [
     {
       "index": 1,
@@ -118,16 +118,16 @@
       "title": "Retirement products side by side",
       "image": "session-3/en/slides/slide-14.webp",
       "audio": "session-3/en/audio/slide-14.mp3",
-      "durationSec": 48.86,
-      "transcript": "Here are the retirement products on one page. The comprehensive pension fund wins for most people: it is the cheapest, it includes insurance without a medical check, and it has the state guarantee. The general fund and the provident fund are good complements for money above the ceiling or for people who don't need insurance. Managers' insurance today is mainly relevant if you already have an old policy with good terms, or for the part of a high salary above twice the average wage. And an old pension fund is something you keep; it can't be moved anyway. Liquidity and tax rules are almost the same across all of them.\n\nThis slide is part 1 of 2 of the table; the other part shows the rest of the comparison (pension calculation, death, liquidity and tax, best for)."
+      "durationSec": 45.72,
+      "transcript": "Here are the retirement products side by side, in two parts. This first part compares who provides each product, the built-in insurance, the state guarantee, deposit limits and fees. The comprehensive pension fund stands out: it is the cheapest, it includes insurance without a medical check, and it is the only product sold today with the state return guarantee. Its main limit is the deposit ceiling, about 5,645 shekels a month in 2026. The general pension fund and the provident fund for annuity have no deposit limit and no built-in insurance. Managers' insurance has the highest typical fees, and its insurance is optional, bought separately and subject to a health check."
     },
     {
       "index": 15,
       "title": "Retirement products side by side",
       "image": "session-3/en/slides/slide-15.webp",
       "audio": "session-3/en/audio/slide-15.mp3",
-      "durationSec": 48.24,
-      "transcript": "Here are the retirement products on one page. The comprehensive pension fund wins for most people: it is the cheapest, it includes insurance without a medical check, and it has the state guarantee. The general fund and the provident fund are good complements for money above the ceiling or for people who don't need insurance. Managers' insurance today is mainly relevant if you already have an old policy with good terms, or for the part of a high salary above twice the average wage. And an old pension fund is something you keep; it can't be moved anyway. Liquidity and tax rules are almost the same across all of them.\n\nThis slide is part 2 of 2 of the table; the other part shows the first part (provider, insurance, state guarantee, deposit limit and fees)."
+      "durationSec": 68.35,
+      "transcript": "The second part shows how each product pays and who it suits. In most products the monthly pension is your savings divided by a coefficient set at retirement; only managers' insurance policies from before 2013 have a coefficient guaranteed in advance, and the old pension fund pays by a formula of about 2% of salary for each year of membership. If you die before retirement, the comprehensive and old pension funds pay survivors' pensions by their rules, while the other products pay the balance to the beneficiaries you chose, and managers' insurance can add life cover. Liquidity and tax rules are almost the same across all of them. So who is each product for? The comprehensive pension fund wins for most people. The general fund and the provident fund are good complements for money above the ceiling or for people who don't need insurance. Managers' insurance today is mainly relevant if you already have an old policy with good terms, or for the part of a high salary above twice the average wage. And an old pension fund is something you keep; it can't be moved anyway."
     },
     {
       "index": 16,
@@ -174,16 +174,16 @@
       "title": "Returns 2021–2026 across products",
       "image": "session-3/en/slides/slide-21.webp",
       "audio": "session-3/en/audio/slide-21.mp3",
-      "durationSec": 52.87,
-      "transcript": "This table brings all the returns together. Over the last five years, every product grew much faster than prices, except in 2022. Pension funds did best, about 65% in five years, helped by their equity exposure and by inflation-linked bonds and the state guarantee, which softened the 2022 fall. Managers' insurance, the general track and the investment provident fund all grew about 48% to 49%. Two warnings: these are averages, and the gap between the best and worst fund in the same product can be bigger than the gap between products. And past returns don't guarantee anything. You can check your own fund's numbers on the regulator's free comparison websites.\n\nThis slide is part 1 of 2 (the returns table). Part 2 shows the growth chart."
+      "durationSec": 34.73,
+      "transcript": "This table brings all the returns together. Over the last five years, every product grew much faster than prices, except in 2022. Managers' insurance, the general track and the investment provident fund all grew about 48% to 49%. Two warnings: these are averages, and the gap between the best and worst fund in the same product can be bigger than the gap between products. And past returns don't guarantee anything. You can check your own fund's numbers on the regulator's free comparison websites."
     },
     {
       "index": 22,
       "title": "Returns 2021–2026 across products",
       "image": "session-3/en/slides/slide-22.webp",
       "audio": "session-3/en/audio/slide-22.mp3",
-      "durationSec": 52.97,
-      "transcript": "This table brings all the returns together. Over the last five years, every product grew much faster than prices, except in 2022. Pension funds did best, about 65% in five years, helped by their equity exposure and by inflation-linked bonds and the state guarantee, which softened the 2022 fall. Managers' insurance, the general track and the investment provident fund all grew about 48% to 49%. Two warnings: these are averages, and the gap between the best and worst fund in the same product can be bigger than the gap between products. And past returns don't guarantee anything. You can check your own fund's numbers on the regulator's free comparison websites.\n\nThis slide is part 2 of 2 (the growth chart). Part 1 shows the returns table."
+      "durationSec": 21.79,
+      "transcript": "The chart shows the same five years as growth: what 100 shekels became. Pension funds did best, about 65% in five years, helped by their equity exposure and by inflation-linked bonds and the state guarantee, which softened the 2022 fall. Over the same years, prices rose only about 18%."
     },
     {
       "index": 23,
