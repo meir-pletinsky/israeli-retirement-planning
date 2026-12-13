@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { useProfile } from "../../app/ProfileContext";
+import { AdvisorSummaryCard } from "../../components/AdvisorSummaryCard";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { FormModal } from "../../components/FormModal";
 import { NumberField } from "../../components/fields/NumberField";
@@ -144,6 +145,12 @@ export function PensionSavingsStep() {
           <p className="mt-3 text-xs text-slate-500">{t("clearingHouse.entryHint")}</p>
         )}
       </PensionSummaryTable>
+
+      <AdvisorSummaryCard
+        profile={profile}
+        person={person}
+        pensionProducts={pensionProducts}
+      />
 
       <PensionDealFinderPanel
         profile={profile}
