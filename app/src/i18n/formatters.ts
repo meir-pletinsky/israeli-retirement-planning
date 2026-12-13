@@ -59,6 +59,16 @@ export function formatLocalDate(isoTimestamp: string, language?: string): string
   return formatLocalIsoDate(isoTimestamp, DATE_SEPARATOR[formatLanguage(language)]);
 }
 
+/** Local date and 24-hour time ("13/12/2026, 20:15", "13.12.2026, 20:15") for version history and sync prompts. */
+export function formatLocalDateTime(isoTimestamp: string, language?: string): string {
+  const datePart = formatLocalDate(isoTimestamp, language);
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) return datePart;
+  const hh = String(parsed.getHours()).padStart(2, "0");
+  const mm = String(parsed.getMinutes()).padStart(2, "0");
+  return `${datePart}, ${hh}:${mm}`;
+}
+
 /** What a date field shows while it is empty. */
 export function datePlaceholder(language?: string): string {
   return DATE_PLACEHOLDER[formatLanguage(language)];

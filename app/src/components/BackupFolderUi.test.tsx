@@ -203,6 +203,30 @@ describe("BackupFolderCard", () => {
     await user.click(screen.getByRole("button", { name: "Review" }));
     expect(paused.reviewCloudVersion).toHaveBeenCalled();
   });
+
+  it("opens version history from Settings when connected", async () => {
+    const user = userEvent.setup();
+    const loadHistory = vi.fn<FolderSync["loadHistory"]>().mockResolvedValue([
+      {
+        id: "s1",
+        savedAt: "2026-06-14T08:00:00.000Z",
+        deviceLabel: "Edge on Windows",
+        encrypted: false,
+        parentId: null,
+        isLatest: true,
+        isCurrentLocal: true,
+        locked: false,
+        summary: { importance: "major", items: [{ kind: "initialSave", importance: "major" }] },
+      },
+    ]);
+    const sync = fakeFolderSync({ status: "synced", folderName: "Backups", loadHistory });
+    renderWith(sync, <BackupFolderCard />);
+
+    await user.click(screen.getByRole("button", { name: "Version history" }));
+    const dialog = await screen.findByRole("dialog", { name: "Backup version history" });
+    expect(loadHistory).toHaveBeenCalledTimes(1);
+    expect(within(dialog).getByText("Initial backup created")).toBeInTheDocument();
+  });
 });
 
 describe("SyncPromptDialog", () => {
@@ -276,6 +300,119 @@ describe("SyncPromptDialog", () => {
     await user.type(within(dialog).getByLabelText(/^Passphrase of this backup/), PASSPHRASE);
     await user.click(within(dialog).getByRole("button", { name: "Use the folder's version" }));
     await waitFor(() => expect(resolvePrompt).toHaveBeenLastCalledWith("useCloud", PASSPHRASE));
+  });
+
+  it("shows semantic change summary, importance badge, conflict breakdown, and recent saves", async () => {
+    const user = userEvent.setup();
+    const sync = fakeFolderSync({
+      status: "paused",
+      prompt: prompt({
+        kind: "conflict",
+        insights: {
+          cloudChanges: {
+            importance: "minor",
+            items: [{ kind: "fxRateAuto", importance: "minor" }],
+          },
+          localChanges: {
+            importance: "major",
+            items: [{ kind: "pensionAccounts", importance: "major", added: 1, removed: 0, updated: 2 }],
+          },
+          recentSaves: [
+            {
+              id: "s2",
+              savedAt: "2026-06-14T08:00:00.000Z",
+              deviceLabel: "Chrome on Android",
+              summary: { importance: "minor", items: [{ kind: "fxRateAuto", importance: "minor" }] },
+            },
+            {
+              id: "s1",
+              savedAt: "2026-06-13T18:00:00.000Z",
+              deviceLabel: "Edge on Windows",
+              summary: { importance: "moderate", items: [{ kind: "assumptions", importance: "moderate" }] },
+            },
+          ],
+        },
+      }),
+    });
+    renderWith(sync, <SyncPromptDialog />);
+
+    const dialog = screen.getByRole("dialog", { name: "Choose which version to keep" });
+    expect(within(dialog).getByText("Changes in the folder")).toBeInTheDocument();
+    expect(within(dialog).getByText("Changes on this device")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("Minor change").length).toBeGreaterThanOrEqual(1);
+    expect(within(dialog).getByText("Major change")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("USD/ILS exchange rate refreshed automatically").length).toBeGreaterThanOrEqual(1);
+    expect(within(dialog).getByText("Pension & savings accounts (+1 added, 2 updated)")).toBeInTheDocument();
+
+    const toggle = within(dialog).getByText("Show recent saves (2)");
+    await user.click(toggle);
+    expect(within(dialog).getByText("Economic & return assumptions updated")).toBeInTheDocument();
+  });
+
+  it("lets the user preview an encrypted backup before choosing", async () => {
+    const user = userEvent.setup();
+    const previewPrompt = vi.fn<FolderSync["previewPrompt"]>().mockResolvedValue("done");
+    const sync = fakeFolderSync({
+      status: "paused",
+      previewPrompt,
+      prompt: prompt({ needsPassphrase: true }),
+    });
+    renderWith(sync, <SyncPromptDialog />);
+
+    const dialog = screen.getByRole("dialog");
+    const previewBtn = within(dialog).getByRole("button", { name: "Preview changes" });
+    expect(previewBtn).toBeDisabled();
+
+    await user.type(within(dialog).getByLabelText(/^Passphrase of this backup/), PASSPHRASE);
+    await user.click(previewBtn);
+    expect(previewPrompt).toHaveBeenCalledWith(PASSPHRASE);
+  });
+
+  it("opens BackupHistoryDialog from the prompt and lets the user promote an earlier version", async () => {
+    const user = userEvent.setup();
+    const loadHistory = vi.fn<FolderSync["loadHistory"]>().mockResolvedValue([
+      {
+        id: "s2",
+        savedAt: "2026-06-14T08:00:00.000Z",
+        deviceLabel: "Chrome on Mac",
+        encrypted: false,
+        parentId: "s1",
+        isLatest: true,
+        isCurrentLocal: false,
+        locked: false,
+        summary: { importance: "minor", items: [{ kind: "fxRateAuto", importance: "minor" }] },
+      },
+      {
+        id: "s1",
+        savedAt: "2026-06-13T18:00:00.000Z",
+        deviceLabel: "Edge on Windows",
+        encrypted: false,
+        parentId: null,
+        isLatest: false,
+        isCurrentLocal: true,
+        locked: false,
+        summary: { importance: "major", items: [{ kind: "initialSave", importance: "major" }] },
+      },
+    ]);
+    const restoreSnapshotAsLatest = vi.fn<FolderSync["restoreSnapshotAsLatest"]>().mockResolvedValue("done");
+    const sync = fakeFolderSync({
+      status: "paused",
+      prompt: prompt(),
+      loadHistory,
+      restoreSnapshotAsLatest,
+    });
+    renderWith(sync, <SyncPromptDialog />);
+
+    await user.click(screen.getByRole("button", { name: "Browse version history…" }));
+    const historyDialog = await screen.findByRole("dialog", { name: "Backup version history" });
+    expect(within(historyDialog).getByText("Latest")).toBeInTheDocument();
+    expect(within(historyDialog).getByText("On this device")).toBeInTheDocument();
+
+    await user.click(within(historyDialog).getByRole("button", { name: "Use as latest" }));
+    const confirmDialog = await screen.findByRole("dialog", { name: "Use this earlier version as latest?" });
+    await user.click(within(confirmDialog).getByRole("button", { name: "Use as latest" }));
+
+    await waitFor(() => expect(restoreSnapshotAsLatest).toHaveBeenCalledWith("s1", undefined));
   });
 });
 

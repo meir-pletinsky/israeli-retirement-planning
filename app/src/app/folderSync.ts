@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 
 import type { FolderPermission } from "../storage/sync/folderAccess";
 import type { SnapshotEnvelope } from "../storage/sync/snapshotFile";
+import type { PromptInsights, SnapshotHistoryEntry } from "../storage/sync/syncEngine";
 
 /**
  * Where the backup folder stands, for the screens that show it:
@@ -53,6 +54,8 @@ export interface SyncPrompt {
   cloud: CloudVersion;
   /** The backup is sealed and this device does not have the key, so the passphrase is needed to use it. */
   needsPassphrase: boolean;
+  /** Semantic summary of what changed, available once the backup can be opened. */
+  insights?: PromptInsights | null;
 }
 
 export type PromptChoice = "useCloud" | "keepLocal" | "later";
@@ -82,6 +85,8 @@ export interface FolderSync {
   encrypted: boolean;
   /** ISO timestamp of the last time the folder and this device were made equal, or null. */
   lastSyncedAt: string | null;
+  /** Snapshot id this device last saved or loaded, or null. */
+  lastSyncedId: string | null;
   prompt: SyncPrompt | null;
 
   /** Opens the browser's folder picker; call it straight from a click. Null when the user closes the picker. */
@@ -99,6 +104,12 @@ export interface FolderSync {
   /** Looks at the folder now and saves what changed, without waiting. */
   syncNow: () => Promise<void>;
   resolvePrompt: (choice: PromptChoice, passphrase?: string) => Promise<PromptOutcome>;
+  /** Unlocks a passphrase-protected prompt so the user can preview what changed before deciding. */
+  previewPrompt: (passphrase: string) => Promise<PromptOutcome>;
+  /** Lists readable backups in the connected folder, newest first, with change summaries. */
+  loadHistory: (passphrase?: string) => Promise<SnapshotHistoryEntry[]>;
+  /** Loads a chosen backup from history and promotes it to be the newest backup in the folder. */
+  restoreSnapshotAsLatest: (snapshotId: string, passphrase?: string) => Promise<PromptOutcome>;
   /** Asks again about a backup the user put off. */
   reviewCloudVersion: () => void;
   /** Seals later backups with a new passphrase, or null to write them as plain text. */
@@ -113,6 +124,7 @@ const UNAVAILABLE: FolderSync = {
   folderName: null,
   encrypted: false,
   lastSyncedAt: null,
+  lastSyncedId: null,
   prompt: null,
   chooseFolder: async () => null,
   connectFolder: async () => {},
@@ -120,6 +132,9 @@ const UNAVAILABLE: FolderSync = {
   reconnect: async () => {},
   syncNow: async () => {},
   resolvePrompt: async () => "done",
+  previewPrompt: async () => "done",
+  loadHistory: async () => [],
+  restoreSnapshotAsLatest: async () => "done",
   reviewCloudVersion: () => {},
   changeEncryption: async () => {},
 };
