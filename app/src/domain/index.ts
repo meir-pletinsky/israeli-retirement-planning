@@ -1,4 +1,5 @@
 export * from "./accessRules";
+export * from "./advisorSummary";
 export * from "./balancePath";
 export * from "./cashFlow";
 export * from "./bankDeposits";
