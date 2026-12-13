@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ALWAYS_ALLOW_OPTION, useFolderSync, type ChosenFolder, type FolderSyncProblem } from "../app/folderSync";
 import { formatLocalDate } from "../i18n/formatters";
 import { BackupFolderSetupDialog } from "./BackupFolderSetupDialog";
+import { BackupHistoryDialog } from "./BackupHistoryDialog";
 import { BackupPassphraseDialog } from "./BackupPassphraseDialog";
 import { ConfirmModal } from "./ConfirmModal";
 
@@ -24,6 +25,7 @@ export function BackupFolderCard() {
   const sync = useFolderSync();
   const [chosen, setChosen] = useState<ChosenFolder | null>(null);
   const [passphraseMode, setPassphraseMode] = useState<"turnOn" | "change" | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
   const [confirmPlain, setConfirmPlain] = useState(false);
   const [pickFailed, setPickFailed] = useState(false);
 
@@ -101,6 +103,11 @@ export function BackupFolderCard() {
                 {t("settings.sync.saveNow")}
               </button>
             )}
+            {status !== "needsPermission" && problem !== "missing" && problem !== "newerFormat" && (
+              <button type="button" onClick={() => setShowHistory(true)} className="btn btn-sm btn-secondary">
+                {t("settings.sync.historyButton")}
+              </button>
+            )}
             <button type="button" onClick={() => void pickFolder()} className="btn btn-sm btn-secondary">
               {t("settings.sync.changeFolder")}
             </button>
@@ -137,6 +144,7 @@ export function BackupFolderCard() {
       )}
 
       {chosen && <BackupFolderSetupDialog chosen={chosen} onClose={() => setChosen(null)} />}
+      <BackupHistoryDialog open={showHistory} onClose={() => setShowHistory(false)} />
       {passphraseMode && (
         <BackupPassphraseDialog mode={passphraseMode} onClose={() => setPassphraseMode(null)} />
       )}

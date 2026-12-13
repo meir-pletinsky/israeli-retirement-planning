@@ -11,9 +11,17 @@ import {
   saveProfileToDb,
   saveSyncFolderConfig,
 } from "../storage/db";
+import { readSyncChangeMeta } from "../storage/sync/changeSummary";
 import { FolderError, type FolderPermission } from "../storage/sync/folderAccess";
 import { deriveVaultKey } from "../storage/sync/snapshotCrypto";
-import { backupPayload, openSnapshot, readHead, writeSnapshot } from "../storage/sync/syncEngine";
+import {
+  backupPayload,
+  openSnapshot,
+  payloadFingerprint,
+  readHead,
+  writeSnapshot,
+  type SnapshotHistoryEntry,
+} from "../storage/sync/syncEngine";
 import { createMemoryFolder, type MemoryFolder } from "../test/memoryFolder";
 import { buildTestProfile } from "../test/domainFixtures";
 
@@ -83,6 +91,7 @@ function Probe() {
   const sync = useFolderSync();
   const { profile, updateProfile } = useProfile();
   const [outcome, setOutcome] = useState("");
+  const [history, setHistory] = useState<SnapshotHistoryEntry[]>([]);
 
   const run = (action: () => Promise<unknown>) => () => {
     setOutcome("");
@@ -109,6 +118,12 @@ function Probe() {
       <output data-testid="prompt">
         {prompt ? `${prompt.kind}:${prompt.deviceWasEmpty ? "empty" : "has data"}:${prompt.needsPassphrase ? "locked" : "open"}` : ""}
       </output>
+      <output data-testid="insights">
+        {prompt?.insights?.cloudChanges
+          ? `${prompt.insights.cloudChanges.importance}:${prompt.insights.cloudChanges.items.map((i) => i.kind).join(",")}`
+          : ""}
+      </output>
+      <output data-testid="historyCount">{history.length}</output>
       <button onClick={() => updateProfile({ personal: { ...profile.personal, age: (profile.personal.age ?? 0) + 1 } })}>edit</button>
       <button onClick={connectWith(null)}>connect plain</button>
       <button onClick={connectWith(PASSPHRASE)}>connect sealed</button>
@@ -117,8 +132,37 @@ function Probe() {
       <button onClick={run(() => sync.resolvePrompt("useCloud"))}>use cloud</button>
       <button onClick={run(() => sync.resolvePrompt("useCloud", "not the passphrase"))}>use cloud wrong</button>
       <button onClick={run(() => sync.resolvePrompt("useCloud", PASSPHRASE))}>use cloud right</button>
+      <button onClick={run(() => sync.previewPrompt("not the passphrase"))}>preview wrong</button>
+      <button onClick={run(() => sync.previewPrompt(PASSPHRASE))}>preview right</button>
       <button onClick={run(() => sync.resolvePrompt("keepLocal"))}>keep mine</button>
       <button onClick={run(() => sync.resolvePrompt("later"))}>later</button>
+      <button
+        onClick={run(async () => {
+          setHistory(await sync.loadHistory());
+        })}
+      >
+        load history
+      </button>
+      <button
+        onClick={run(async () => {
+          const list = await sync.loadHistory();
+          const oldest = list[list.length - 1];
+          if (oldest) return sync.restoreSnapshotAsLatest(oldest.id);
+          return "failed";
+        })}
+      >
+        restore oldest
+      </button>
+      <button
+        onClick={run(async () => {
+          const list = await sync.loadHistory();
+          const newest = list[0];
+          if (newest) return sync.restoreSnapshotAsLatest(newest.id);
+          return "failed";
+        })}
+      >
+        restore newest
+      </button>
       <button onClick={run(sync.reconnect)}>reconnect</button>
       <button onClick={run(sync.disconnect)}>disconnect</button>
       <button onClick={run(sync.syncNow)}>sync now</button>
@@ -407,5 +451,111 @@ describe("changing how backups are sealed", () => {
     await waitFor(() => expect(folder.files.size).toBe(3));
     await waitFor(() => expect(screen.getByTestId("encrypted")).toHaveTextContent("false"));
     expect((await readHead(folder)).head?.encryption).toBeNull();
+  });
+});
+
+describe("change metadata, encrypted preview, and version history restore", () => {
+  it("records semantic change metadata on saves and computes prompt insights for newer cloud versions", async () => {
+    await seedPlan(45);
+    await seedConnection();
+    const user = await mount();
+    await waitFor(() => expect(folder.files.size).toBe(1));
+    const initialHead = (await readHead(folder)).head!;
+    expect(readSyncChangeMeta(await openSnapshot(initialHead, null))).toEqual({
+      importance: "major",
+      items: [{ kind: "initialSave", importance: "major" }],
+    });
+
+    await user.click(screen.getByRole("button", { name: "edit" }));
+    await waitFor(() => expect(folder.files.size).toBe(2));
+    const editedHead = (await readHead(folder)).head!;
+    expect(readSyncChangeMeta(await openSnapshot(editedHead, null))).toEqual({
+      importance: "major",
+      items: [{ kind: "personal", importance: "major" }],
+    });
+
+    // Another device saves an auto-refreshed FX rate change (minor)
+    const fxProfile = buildTestProfile({ age: 46 });
+    fxProfile.equity.usdToIlsRate = 3.74;
+    fxProfile.equity.usdToIlsRateDate = "2026-06-15";
+    await writeSnapshot(folder, {
+      payload: backupPayload(fxProfile, null),
+      vault: null,
+      deviceId: "other-device-1",
+      deviceLabel: "Chrome on Mac",
+      parentId: editedHead.id,
+      now: new Date(Date.now() + 60_000),
+    });
+
+    await user.click(screen.getByRole("button", { name: "sync now" }));
+    await waitFor(() => expect(screen.getByTestId("prompt")).toHaveTextContent("load:has data:open"));
+    expect(screen.getByTestId("insights")).toHaveTextContent("minor:fxRateAuto");
+  });
+
+  it("previews an encrypted prompt with the passphrase and then loads it without asking again", async () => {
+    await seedPlan(45);
+    await seedCloudPlan(52, { sealed: true });
+    await seedConnection({ lastSyncedId: OLD_ID });
+    const user = await mount();
+
+    await waitFor(() => expect(screen.getByTestId("prompt")).toHaveTextContent("conflict:has data:locked"));
+    expect(screen.getByTestId("insights")).toHaveTextContent("");
+
+    await user.click(screen.getByRole("button", { name: "preview wrong" }));
+    await waitFor(() => expect(screen.getByTestId("outcome")).toHaveTextContent("wrongPassphrase"));
+
+    await user.click(screen.getByRole("button", { name: "preview right" }));
+    await waitFor(() => expect(screen.getByTestId("prompt")).toHaveTextContent("conflict:has data:open"));
+    expect(screen.getByTestId("insights")).toHaveTextContent("major:personal");
+
+    // Clicking "use cloud" now works with the cached unlocked vault without re-supplying passphrase
+    await user.click(screen.getByRole("button", { name: "use cloud" }));
+    await waitFor(() => expect(screen.getByTestId("age")).toHaveTextContent("52"));
+    await waitFor(() => expect(status()).toBe("synced"));
+  });
+
+  it("promotes an older snapshot as a new latest head while keeping a local restore point", async () => {
+    const profile50 = buildTestProfile({ age: 50 });
+    const snap1 = await seedCloudPlan(42, { at: "2026-06-15T10:00:00.000Z" });
+    const snap2 = await writeSnapshot(folder, {
+      payload: backupPayload(profile50, null),
+      vault: null,
+      deviceId: "other-device-1",
+      deviceLabel: "Chrome on Mac",
+      parentId: snap1.id,
+      now: new Date("2026-06-15T10:10:00.000Z"),
+    });
+    await saveProfileToDb(profile50);
+    await saveOnboardedToDb(true);
+    await seedConnection({
+      lastSyncedId: snap2.id,
+      lastSyncedHash: payloadFingerprint(backupPayload(profile50, null)),
+      lastSyncedAt: snap2.savedAt,
+    });
+    const user = await mount();
+    await waitFor(() => expect(status()).toBe("synced"));
+
+    await user.click(screen.getByRole("button", { name: "load history" }));
+    await waitFor(() => expect(screen.getByTestId("historyCount")).toHaveTextContent("2"));
+
+    await user.click(screen.getByRole("button", { name: "restore oldest" }));
+    await waitFor(() => expect(screen.getByTestId("age")).toHaveTextContent("42"));
+    expect(folder.files.size).toBe(3);
+
+    const newHead = (await readHead(folder)).head!;
+    expect(newHead.parentId).toBe(snap2.id);
+    const meta = readSyncChangeMeta(await openSnapshot(newHead, null));
+    expect(meta?.importance).toBe("major");
+    expect(meta?.restoredFromId).toBe(snap1.id);
+    expect(meta?.items[0]).toEqual({ kind: "restoredVersion", importance: "major" });
+
+    // Local plan before restore was preserved as a restore point
+    const restorePoint = await loadBeforeImportRestorePoint();
+    expect(restorePoint?.data.personal.age).toBe(50);
+
+    // Selecting the newest head when already on it or loading latest doesn't write a redundant 4th file
+    await user.click(screen.getByRole("button", { name: "restore newest" }));
+    await waitFor(() => expect(screen.getByTestId("outcome")).toHaveTextContent("done"));
+    expect(folder.files.size).toBe(3);
   });
 });

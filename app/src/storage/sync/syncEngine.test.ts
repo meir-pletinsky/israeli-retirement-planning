@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
 
+import { buildTestProfile } from "../../test/domainFixtures";
 import { createMemoryFolder } from "../../test/memoryFolder";
 import { EMPTY_PROFILE } from "../../types";
 
+import { createInitialSaveSummary, readSyncChangeMeta, summarizePlanChanges } from "./changeSummary";
 import { deriveVaultKey } from "./snapshotCrypto";
-import { backupPayload, openSnapshot, payloadFingerprint, pruneSnapshots, readHead, vaultOpens, writeSnapshot } from "./syncEngine";
+import {
+  backupPayload,
+  buildPromptInsights,
+  listSnapshotHistory,
+  openSnapshot,
+  payloadFingerprint,
+  pruneSnapshots,
+  readHead,
+  vaultOpens,
+  writeSnapshot,
+} from "./syncEngine";
 import { snapshotFileName } from "./snapshotFile";
 
 const DEVICE = { deviceId: "abcd1234-ef56", deviceLabel: "Edge on Windows" };
@@ -115,5 +127,137 @@ describe("pruneSnapshots", () => {
     expect(removed).toBe(5);
     expect(folder.files.has("holiday.jpg")).toBe(true);
     expect(folder.files.size).toBe(21);
+  });
+});
+
+describe("snapshot history and prompt insights", () => {
+  it("lists newest-first history using stored summaries and falls back to diffing legacy snapshots", async () => {
+    const folder = createMemoryFolder();
+    const base = buildTestProfile({ age: 45, retirementAge: 62 });
+    const legacyChanged = buildTestProfile({ age: 45, retirementAge: 62 });
+    legacyChanged.assumptions.inflationPct = 3.4;
+    const latest = buildTestProfile({ age: 45, retirementAge: 60 });
+    latest.assumptions.inflationPct = 3.4;
+
+    const first = await writeSnapshot(
+      folder,
+      request({
+        payload: backupPayload(base, null),
+        changeSummary: createInitialSaveSummary(),
+        now: new Date("2026-06-15T10:00:00.000Z"),
+      }),
+    );
+    // Legacy snapshot: no changeSummary stored in payload
+    const second = await writeSnapshot(
+      folder,
+      request({
+        payload: backupPayload(legacyChanged, null),
+        parentId: first.id,
+        now: new Date("2026-06-15T10:05:00.000Z"),
+      }),
+    );
+    const thirdSummary = summarizePlanChanges(
+      { profile: legacyChanged, whatIfDraft: null },
+      { profile: latest, whatIfDraft: null },
+    );
+    const third = await writeSnapshot(
+      folder,
+      request({
+        payload: backupPayload(latest, null),
+        changeSummary: thirdSummary,
+        parentId: second.id,
+        now: new Date("2026-06-15T10:10:00.000Z"),
+      }),
+    );
+
+    const history = await listSnapshotHistory(folder, null, { currentLocalId: second.id });
+    expect(history.map((e) => e.id)).toEqual([third.id, second.id, first.id]);
+    expect(history[0]).toMatchObject({ isLatest: true, isCurrentLocal: false, locked: false, summary: thirdSummary });
+    expect(history[1]).toMatchObject({
+      isLatest: false,
+      isCurrentLocal: true,
+      locked: false,
+      summary: { importance: "moderate", items: [{ kind: "assumptions", importance: "moderate" }] },
+    });
+    expect(history[2]).toMatchObject({
+      isLatest: false,
+      summary: createInitialSaveSummary(),
+    });
+  });
+
+  it("marks encrypted snapshots locked without a vault and unlocks them when given the vault", async () => {
+    const folder = createMemoryFolder();
+    const vault = await deriveVaultKey("secret passphrase", undefined, { iterations: 1000 });
+    const summary = createInitialSaveSummary();
+
+    await writeSnapshot(
+      folder,
+      request({
+        payload: backupPayload(buildTestProfile({ age: 50 }), null),
+        changeSummary: summary,
+        vault,
+      }),
+    );
+
+    // Ensure metadata is encrypted inside ciphertext, never plaintext in the file
+    expect([...folder.files.values()][0]).not.toContain("syncChange");
+    expect([...folder.files.values()][0]).not.toContain("initialSave");
+
+    const locked = await listSnapshotHistory(folder, null);
+    expect(locked[0].locked).toBe(true);
+    expect(locked[0].summary).toBeNull();
+
+    const unlocked = await listSnapshotHistory(folder, vault);
+    expect(unlocked[0].locked).toBe(false);
+    expect(unlocked[0].summary).toEqual(summary);
+
+    const head = (await readHead(folder)).head!;
+    expect(readSyncChangeMeta(await openSnapshot(head, vault))).toEqual(summary);
+  });
+
+  it("computes 3-way conflict insights relative to the common synced ancestor", async () => {
+    const folder = createMemoryFolder();
+    const ancestor = buildTestProfile({ age: 45, retirementAge: 62 });
+    const cloudProfile = buildTestProfile({ age: 45, retirementAge: 62 });
+    cloudProfile.equity.usdToIlsRate = 3.72;
+    cloudProfile.equity.usdToIlsRateDate = "2026-06-15";
+    const localProfile = buildTestProfile({ age: 45, retirementAge: 60 });
+
+    const baseSnap = await writeSnapshot(
+      folder,
+      request({ payload: backupPayload(ancestor, null), now: new Date("2026-06-15T10:00:00.000Z") }),
+    );
+    const cloudSnap = await writeSnapshot(
+      folder,
+      request({
+        payload: backupPayload(cloudProfile, null),
+        parentId: baseSnap.id,
+        now: new Date("2026-06-15T10:15:00.000Z"),
+        deviceId: "other-dev",
+        deviceLabel: "Chrome on Mac",
+      }),
+    );
+
+    const head = (await readHead(folder)).head!;
+    const insights = await buildPromptInsights({
+      folder,
+      head,
+      vault: null,
+      localPlan: { profile: localProfile, whatIfDraft: null },
+      deviceWasEmpty: false,
+      lastSyncedId: baseSnap.id,
+      isConflict: true,
+    });
+
+    expect(insights?.cloudChanges).toEqual({
+      importance: "minor",
+      items: [{ kind: "fxRateAuto", importance: "minor" }],
+    });
+    expect(insights?.localChanges).toEqual({
+      importance: "major",
+      items: [{ kind: "personal", importance: "major" }],
+    });
+    expect(insights?.recentSaves).toHaveLength(1);
+    expect(insights?.recentSaves[0].id).toBe(cloudSnap.id);
   });
 });
